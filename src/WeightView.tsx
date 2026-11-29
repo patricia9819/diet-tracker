@@ -103,6 +103,9 @@ export default function WeightView({ store }: { store: Store }) {
   return (
     <>
       <PageHead title="體態紀錄" en="Body Notes" />
+      <button className="btn-dark record-top" onClick={() => setEntry(true)}>
+        {last?.date === todayISO() ? `今天已記錄 ${last.kg} kg・再記一次` : '記錄今天的體重'} <Icon name="plus" size={18} />
+      </button>
 
       <section className="metric-head">
         <div className="label">目前體重</div>
@@ -170,7 +173,6 @@ export default function WeightView({ store }: { store: Store }) {
         <Bar value={progress} max={1} />
       </section>
 
-      <button className="btn-dark" onClick={() => setEntry(true)}>記錄體重 <Icon name="plus" size={18} /></button>
 
       {ws.length > 0 && (
         <section className="block">
