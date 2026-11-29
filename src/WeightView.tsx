@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { BODY_FIELDS, type WeightEntry as WeightEntryT } from './types'
 import { assess, type Assessment, type Check } from './health'
-import { paceRate, planKg } from './plan'
+import { goalRate, planKg } from './plan'
 import PlanCard from './PlanCard'
 import { friendlyError, readScale } from './ai'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -203,8 +203,8 @@ function WeightEntry({ store, onClose }: { store: Store; onClose: () => void }) 
     store.update((d) => ({ ...d, weights: [...d.weights.filter((w) => w.date !== date), entry] }))
     const a = assess(store.data.profile!, next)
     const pl = store.data.profile!.plan
-    const rate = pl && date >= pl.start && date <= pl.end ? paceRate(pl, date, v) : null
-    toast(rate != null ? `已記錄 ${v} kg・計劃達成率 ${rate}%` : a && a.date === date ? `已記錄 ${v} kg・${a.verdict}` : `已記錄 ${v} kg`)
+    const rate = pl && date >= pl.start && date <= pl.end ? goalRate(pl, v) : null
+    toast(rate != null ? `已記錄 ${v} kg・目標達成率 ${rate}%` : a && a.date === date ? `已記錄 ${v} kg・${a.verdict}` : `已記錄 ${v} kg`)
     onClose()
   }
   const field = (k: keyof Draft) => {

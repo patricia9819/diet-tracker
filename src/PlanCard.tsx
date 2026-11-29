@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { useStore } from './store'
 import type { WeightPlan } from './types'
-import { daysBetween, planStats, rateLevel } from './plan'
+import { daysBetween, paceLevel, planStats } from './plan'
 import { addDays, fmtDate, r1, sortedWeights, todayISO } from './util'
 import { ask, toast } from './dialogs'
 import { Icon } from './icons'
@@ -32,7 +32,7 @@ export default function PlanCard({ store }: { store: Store }) {
   }
   const today = todayISO()
   const s = planStats(plan, store.data.weights, today)
-  const lv = rateLevel(s.rate)
+  const lv = s.latest ? paceLevel(s.diff) : ''
   const rows = all ? s.rows : s.rows.slice(0, 5)
   return (
     <section className="block plan-card">
@@ -48,7 +48,10 @@ export default function PlanCard({ store }: { store: Store }) {
       <div className="plan-nums">
         <div><small>今日目標</small><b>{s.todayPlan.toFixed(1)}<span>kg</span></b></div>
         <div><small>{s.latest ? (s.latest.date === today ? '今日實際' : `實際（${+s.latest.date.slice(5, 7)}/${+s.latest.date.slice(8)}）`) : '實際'}</small><b>{s.latest ? s.latest.kg.toFixed(1) : '—'}<span>kg</span></b></div>
-        <div className={'plan-rate ' + lv}><small>達成率</small><b>{s.rate != null ? s.rate : '—'}<span>%</span></b></div>
+        <div className={'plan-rate ' + lv}>
+          <small>目標達成率</small><b>{s.rate != null ? s.rate : '—'}<span>%</span></b>
+          {s.latest && <em className="plan-pace">{s.diff < -0.05 ? `比計劃超前 ${r1(-s.diff)} kg` : s.diff <= 0.05 ? '符合計劃進度' : `落後計劃 ${r1(s.diff)} kg`}</em>}
+        </div>
       </div>
 
       <div className="plan-need">
@@ -85,12 +88,12 @@ export default function PlanCard({ store }: { store: Store }) {
                   <span>{r.plan.toFixed(1)}</span>
                   <span>{r.kg.toFixed(1)}</span>
                   <span className={r.diff <= 0 ? 'ok' : 'bad'}>{Math.abs(r.diff) < 0.05 ? '0.0' : `${r.diff > 0 ? '+' : '−'}${Math.abs(r.diff).toFixed(1)}`}</span>
-                  <span className={'lv-chip ' + rateLevel(r.rate)}>{r.rate != null ? `${r.rate}%` : '起點'}</span>
+                  <span className={'lv-chip ' + paceLevel(r.diff)}>{r.rate != null ? `${r.rate}%` : '—'}</span>
                 </div>
               ))}
             </div>
             {s.rows.length > 5 && <button className="link-add" onClick={() => setAll(!all)}>{all ? '收起' : `看全部 ${s.rows.length} 筆`}<Icon name="chevronDown" size={16} /></button>}
-            <p className="note">達成率 = 實際已減的重量 ÷ 計劃到那天該減的重量。100% 以上代表比計劃超前；體重每天自然會有 0.5–1 kg 的起伏，看趨勢就好。</p>
+            <p className="note">達成率 = 已減的重量 ÷ 到目標體重總共要減的重量（開始 0%、達到目標 100%）。顏色看那天有沒有跟上計劃：綠色是跟上或超前，黃色落後 0.3 kg 以內，紅色落後更多。體重每天自然會有 0.5–1 kg 的起伏，看趨勢就好。</p>
             </div>
           )}
         </>
