@@ -2,13 +2,32 @@ import manifest from '../public/flowers/manifest.json'
 import type { AppData } from './types'
 import { addDays, todayISO } from './util'
 
-export interface Flower { id: string; name: string; words: string; group: number; sizes: [number, number][]; gsizes?: [number, number][]; pivot?: number[]; soil4?: number[] }
-export const FLOWERS = manifest.flowers as Flower[]
+type Atlas = { w: number; h: number; r: Record<string, number[]> }
+export interface Flower { id: string; name: string; words: string; group: number; sizes: [number, number][]; gsizes?: [number, number][]; pivot?: number[]; soil4?: number[]; atlas: Atlas; gatlas: Atlas }
+export const FLOWERS = manifest.flowers as unknown as Flower[]
 export const GROUPS = manifest.groups as string[]
 export const STAGES = ['種子', '花苗', '成長 50%', '成長 75%', '成花']
 const byId = new Map(FLOWERS.map((f) => [f.id, f]))
 export const flowerOf = (id: string | undefined) => (id ? byId.get(id) : undefined)
-export const flowerSrc = (id: string, stage: number | 'p' | 'g2' | 'g3' | 'g4' | `${number}s`) => `flowers/${id}-${stage}.webp`
+/** 圓形肖像圖 */
+export const flowerSrc = (id: string, _p: 'p') => `flowers/${id}-p.webp`
+/** 花的圖集檔：生長階段與土層在 fXX.webp，花圃用的在 fXX-g.webp */
+export const atlasSrc = (id: string, garden = false) => `flowers/${id}${garden ? '-g' : ''}.webp`
+
+/** 從圖集取出某個部位（'0'–'4' 生長階段、'1s'–'3s' 土層、'g2'–'g4' 花圃用），當作元素的背景 */
+export function spriteStyle(f: Flower, part: string): { backgroundImage: string; backgroundSize: string; backgroundPosition: string; backgroundRepeat: 'no-repeat' } | undefined {
+  const g = part.startsWith('g')
+  const a = g ? f.gatlas : f.atlas
+  const r = a.r[part]
+  if (!r) return undefined
+  const [x, y, w, h] = r
+  return {
+    backgroundImage: `url(${atlasSrc(f.id, g)})`,
+    backgroundSize: `${(a.w / w) * 100}% ${(a.h / h) * 100}%`,
+    backgroundPosition: `${a.w === w ? 0 : (x / (a.w - w)) * 100}% ${a.h === h ? 0 : (y / (a.h - h)) * 100}%`,
+    backgroundRepeat: 'no-repeat',
+  }
+}
 
 /** 喝水比例 → 生長階段：0 種子、1 花苗、2 成長 50%、3 成長 75%、4 成花；沒喝水是 -1（空土） */
 export const stageOf = (water: number, goal: number) => {
@@ -17,11 +36,13 @@ export const stageOf = (water: number, goal: number) => {
   return p < 0.25 ? 0 : p < 0.5 ? 1 : p < 0.75 ? 2 : p < 1 ? 3 : 4
 }
 
+const LEGACY = 40
+
 /** 沒有抽花紀錄的舊日子，用日期固定對應一種花（只用來顯示） */
 function hashFlower(date: string) {
   let h = 0
   for (const c of date) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  return FLOWERS[h % FLOWERS.length].id
+  return FLOWERS[h % LEGACY].id // 只用最早的 40 種，新增花種後舊日子的花不會變
 }
 
 /** 某天的花：有抽過就用抽到的；有喝水但沒抽過（功能上線前）就用固定對應 */

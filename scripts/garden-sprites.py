@@ -7,7 +7,10 @@ from scipy import ndimage
 D = sys.argv[1].rstrip('/') + '/'
 S = 4  # 花圖是原圖的幾倍（slice-flowers-ai.py 的 OUTSCALE）
 man = json.load(open(D + 'manifest.json'))
+# 第二個參數（例如 f40）：只處理這個 id 以後的花，舊的花不會被重複處理
+ONLY_FROM = sys.argv[2] if len(sys.argv) > 2 else ''
 for fl in man['flowers']:
+    if fl['id'] < ONLY_FROM: continue
     gs = []
     for st in (2, 3, 4):
         im = np.array(Image.open(f"{D}{fl['id']}-{st}.webp").convert('RGBA')).astype(float)
@@ -28,7 +31,7 @@ for fl in man['flowers']:
         # 2) 外圍米色紙邊：靠近邊緣、偏暖、亮、低飽和的像素拿掉
         solid = a > 0.5
         edge = solid & ~ndimage.binary_erosion(solid, iterations=5 * S // 2)
-        cream = edge & (lum > 185) & (sat > 0.06) & (sat < 0.36) & (r >= g) & (g >= b - 4) & ((r - g) < 30)
+        cream = edge & (lum > 185) & (sat > 0.06) & (sat < 0.36) & (r >= g) & (g - b >= 6) & ((r - g) < 30)  # 淡粉紅花瓣（綠≈藍）不算紙邊
         a = np.where(cream, 0, a)
         m = ndimage.binary_opening(a > 0.5, iterations=S // 2)
         a = np.minimum(a, ndimage.gaussian_filter(m.astype(float), 0.4 * S) * 1.3)

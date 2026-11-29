@@ -445,7 +445,7 @@ main > *, .block, .tiles > *, .duo > div, .trio > div, .stat-row > div { min-wid
 .pot-flower.bounce { animation: hop .55s cubic-bezier(.3, 1.6, .5, 1); }
 .pot-flower.droop .sprite { filter: saturate(.55) brightness(.97) drop-shadow(0 3px 3px var(--shadow)); }
 .sprite { display: block; position: relative; flex: none; user-select: none; filter: drop-shadow(0 3px 3px rgba(110, 80, 50, .18)); }
-.sprite > img { position: absolute; left: 0; top: 0; display: block; max-width: none; width: 100%; height: 100%; -webkit-user-drag: none; }
+.sprite > span { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; }
 /* 只有植物搖曳，土不動 */
 .sprite.entering { animation: growIn .85s cubic-bezier(.3, 1.5, .5, 1) both; transform-origin: 50% 100%; }
 .sprite.leaving { animation: growOut .6s ease-out forwards; transform-origin: 50% 100%; }
@@ -537,6 +537,8 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .cal .d small { position: absolute; left: 4px; top: 2px; font-size: 9.5px; color: var(--gp-muted); font-variant-numeric: tabular-nums; }
 .cal .d img { max-width: 86%; max-height: 74%; margin-bottom: 3px; object-fit: contain; }
 .cal .d img.s0 { max-height: 16%; } .cal .d img.s1 { max-height: 36%; } .cal .d img.s2 { max-height: 48%; } .cal .d img.s3 { max-height: 60%; }
+.cal .d .cal-spr { display: block; height: 74%; max-width: 86%; margin-bottom: 3px; }
+.cal .d .cal-spr.s0 { height: 16%; } .cal .d .cal-spr.s1 { height: 36%; } .cal .d .cal-spr.s2 { height: 48%; } .cal .d .cal-spr.s3 { height: 60%; }
 .cal .d.empty::after { content: ""; width: 16px; height: 5px; border-radius: 50%; background: var(--gp-soil); margin-bottom: 8px; }
 .cal .d.bloom { background: color-mix(in srgb, var(--gp-rose) 14%, var(--gp-tile)); }
 .cal .d.today { box-shadow: 0 0 0 2px var(--gp-sage), inset 0 -2px 0 var(--gp-edge); }
@@ -586,7 +588,7 @@ body:has(.garden-app) { background: var(--gp-bg); }
 @keyframes sunPulse { 50% { transform: translate(-50%, -50%) scale(1.06); } }
 .moon { width: 8.5%; aspect-ratio: 1; background: transparent; box-shadow: 0.5em 0.14em 0 0 #f6eed3; font-size: 18px; filter: drop-shadow(0 0 8px rgba(255, 244, 200, .8)); }
 .plant { position: absolute; transform: translate(-50%, -100%); padding: 0; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.plant img { width: 100%; height: 100%; display: block; transform-origin: 50% 100%; filter: drop-shadow(0 3px 3px rgba(90, 60, 30, .22)); animation: plantSway 4.2s ease-in-out infinite alternate; animation-delay: inherit; pointer-events: none; }
+.plant .pimg { width: 100%; height: 100%; display: block; transform-origin: 50% 100%; filter: drop-shadow(0 3px 3px rgba(90, 60, 30, .22)); animation: plantSway 4.2s ease-in-out infinite alternate; animation-delay: inherit; pointer-events: none; }
 .plant.poked img { animation: plantPoke .75s cubic-bezier(.3, 1.6, .5, 1), plantSway 4.2s ease-in-out .75s infinite alternate; }
 @keyframes plantSway { from { transform: rotate(-2deg); } to { transform: rotate(2.2deg); } }
 @keyframes plantPoke { 0% { transform: rotate(0) scale(1); } 20% { transform: rotate(-9deg) scale(1.08, .94); } 45% { transform: rotate(7deg) scale(.96, 1.06); } 70% { transform: rotate(-4deg); } 100% { transform: rotate(0) scale(1); } }
@@ -618,7 +620,7 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .go-garden { margin-left: auto; display: inline-flex; align-items: center; gap: 1px; font-family: var(--sans); font-size: 12px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
 .plant-title { display: flex; align-items: center; gap: 4px; }
 @media (prefers-reduced-motion: reduce) {
-  .scene-tree, .scene-wisteria, .plant img, .sun, .lamps i, .stars i, .stars em { animation: none; }
+  .scene-tree, .scene-wisteria, .plant .pimg, .sun, .lamps i, .stars i, .stars em { animation: none; }
   .breeze { display: none; }
 }
 
@@ -640,7 +642,7 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .scene-bg.backdrop { opacity: 0; transition: opacity .35s ease-out; }
 .scene-bg.backdrop.ready { opacity: 1; }
 .scene-vines { transform-origin: 50% 0%; animation: wisteriaSway 5.2s ease-in-out infinite; }
-.scene-wrap .plant img { animation-duration: 4.6s; }
+.scene-wrap .plant .pimg { animation-duration: 4.6s; }
 .fountain { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 690; }
 .fountain i { position: absolute; left: -60px; top: -10px; width: 120px; height: 26px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .75); opacity: 0; animation: fountainRipple 3s ease-out infinite; }
 .fountain i:nth-child(2) { animation-delay: 1s; } .fountain i:nth-child(3) { animation-delay: 2s; }
@@ -736,7 +738,7 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .pot-flower .sprite { margin: 0 auto; }
 
 /* 自然花圃：每株各自搖曳（帶自己的角度），後排花苞小一點、淡一點，花叢底下有柔和陰影 */
-.scene-wrap .plant img { transform-origin: 50% 100%; animation: stemSway 4.4s ease-in-out infinite alternate; animation-delay: inherit;
+.scene-wrap .plant .pimg { transform-origin: 50% 100%; animation: stemSway 4.4s ease-in-out infinite alternate; animation-delay: inherit;
   filter: saturate(.92) drop-shadow(0 2px 1.5px rgba(80, 55, 30, .22)); }
 .scene-wrap .plant.back img { filter: saturate(.82) brightness(.95) drop-shadow(0 1px 1px rgba(80, 55, 30, .18)); }
 .scene-wrap .plant.poked img { animation: stemPoke .75s cubic-bezier(.3, 1.6, .5, 1), stemSway 4.4s ease-in-out .75s infinite alternate; }
@@ -745,7 +747,7 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .clump-shadow { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
   background: radial-gradient(closest-side, rgba(70, 45, 25, .32), rgba(70, 45, 25, .12) 60%, transparent); }
 .scene-wrap .today-tag { font-size: 9px; padding: 0 6px; opacity: .85; }
-@media (prefers-reduced-motion: reduce) { .scene-wrap .plant img { animation: none; transform: rotate(var(--r, 0deg)); } }
+@media (prefers-reduced-motion: reduce) { .scene-wrap .plant .pimg { animation: none; transform: rotate(var(--r, 0deg)); } }
 
 /* 身體組成 */
 .comp { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { useStore } from './store'
 import type { AppData } from './types'
-import { collection, dayFlower, flowerOf, flowerSrc, STAGES, stageOf, type Flower } from './garden'
+import { atlasSrc, collection, dayFlower, flowerOf, spriteStyle, STAGES, stageOf, type Flower } from './garden'
 import { fmtDate, todayISO } from './util'
 import layout from '../public/garden/spots.json'
 import propsMeta from '../public/garden/props.json'
@@ -140,7 +140,7 @@ export default function GardenScene({ store }: { store: Store }) {
   const sun = sunP >= 0 && sunP <= 1 ? { x: 980 + 520 * sunP, y: 230 - Math.sin(Math.PI * sunP) * 190 } : null
   const moon = moonP >= 0 && moonP <= 1 ? { x: 1250 + 190 * moonP, y: 150 - Math.sin(Math.PI * moonP) * 62 } : null   // 留在右上方的夜空，不壓到溫室屋頂
 
-  type Item = { key: string; group: string; src: string; w: number; h: number; x: number; y: number; rot: number; flip: boolean; label: string; delay: number; back?: boolean; lead?: boolean; today?: boolean }
+  type Item = { key: string; group: string; f: Flower; part: string; w: number; h: number; x: number; y: number; rot: number; flip: boolean; label: string; delay: number; back?: boolean; lead?: boolean; today?: boolean }
   const items: Item[] = []
   const shadows: { key: string; x: number; y: number; s: number }[] = []
   planted.forEach((p, i) => {
@@ -153,7 +153,7 @@ export default function GardenScene({ store }: { store: Store }) {
       const depth = 1 + c.dy / 160
       const k = p.spot.s * c.k * depth
       items.push({
-        key: `${p.date}-${j}`, group: p.date, src: g ? flowerSrc(p.f.id, `g${st}` as 'g2' | 'g3' | 'g4') : flowerSrc(p.f.id, st),
+        key: `${p.date}-${j}`, group: p.date, f: p.f, part: g ? `g${st}` : String(st),
         w: w * k, h: h * k, x: p.spot.x + c.dx * p.spot.s, y: p.spot.y + c.dy * p.spot.s + 6, rot: c.rot, flip: c.flip,
         label, delay: (i * 530 + j * 370) % 4200, back: st < 4, lead: j === 6
       })
@@ -164,7 +164,7 @@ export default function GardenScene({ store }: { store: Store }) {
     const [w, h] = useG ? todayFlower.gsizes![todayStage - 2] : todayFlower.sizes[todayStage]
     const k = todaySpot.s * (todayStage === 0 ? 1.4 : useG ? 0.62 : 0.85)
     if (todayStage >= 1) shadows.push({ key: 'today', x: todaySpot.x, y: todaySpot.y + 8, s: todaySpot.s * 0.6 })
-    items.push({ key: 'today', group: 'today', src: useG ? flowerSrc(todayFlower.id, `g${todayStage}` as 'g3' | 'g4') : flowerSrc(todayFlower.id, todayStage), w: w * k, h: h * k, x: todaySpot.x, y: todaySpot.y + 10, rot: 0, flip: false, label: `今天的${todayFlower.name}・${STAGES[todayStage]}`, delay: 0, lead: true, today: true })
+    items.push({ key: 'today', group: 'today', f: todayFlower, part: useG ? `g${todayStage}` : String(todayStage), w: w * k, h: h * k, x: todaySpot.x, y: todaySpot.y + 10, rot: 0, flip: false, label: `今天的${todayFlower.name}・${STAGES[todayStage]}`, delay: 0, lead: true, today: true })
   }
   items.sort((a, b) => a.y - b.y)
 
@@ -212,7 +212,7 @@ export default function GardenScene({ store }: { store: Store }) {
               <button key={it.key} className={'plant' + (active ? ' poked' : '') + (it.today ? ' is-today' : '') + (it.back ? ' back' : '')}
                 style={{ left: px(it.x), top: py(it.y), width: px(it.w), height: py(it.h), animationDelay: `${it.delay}ms`, zIndex: Math.round(it.y) }}
                 onClick={() => tap(it.group)} aria-label={it.label}>
-                <img key={active ? poke!.n : 0} src={it.src} alt="" draggable={false} decoding="async" style={{ ['--r' as string]: `${it.rot}deg`, ...(it.flip ? { scale: '-1 1' } : {}) }} />
+                <span key={active ? poke!.n : 0} className="pimg" style={{ ...spriteStyle(it.f, it.part), ['--r' as string]: `${it.rot}deg`, ...(it.flip ? { scale: '-1 1' } : {}) }} />
                 <span className="hit" aria-hidden="true" />
                 {active && it.lead && <span className="bubble" key={'b' + poke!.n}>{it.label}</span>}
                 {it.today && <span className="today-tag">今天</span>}
@@ -254,6 +254,6 @@ export function gardenAssets(d: AppData): string[] {
   return [
     'garden/backdrop.webp', 'garden/sun.webp', 'garden/moon.webp', 'garden/tree-0.webp', 'garden/tree-1.webp', 'garden/tree-2.webp', 'garden/tree-3.webp',
     'garden/vines.webp', 'garden/vines-right.webp',
-    ...ids.flatMap((id) => [flowerSrc(id, 'g4'), flowerSrc(id, 'g3'), flowerSrc(id, 'g2')]),
+    ...ids.map((id) => atlasSrc(id, true)),
   ]
 }

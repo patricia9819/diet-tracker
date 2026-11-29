@@ -10,7 +10,10 @@ from scipy import ndimage
 
 D = sys.argv[1].rstrip('/') + '/'
 man = json.load(open(D + 'manifest.json'))
+# 第二個參數（例如 f40）：只處理這個 id 以後的花，舊的花不會被重複處理
+ONLY_FROM = sys.argv[2] if len(sys.argv) > 2 else ''
 for fl in man['flowers']:
+    if fl['id'] < ONLY_FROM: continue
     piv = [0.0]
     for st in (1, 2, 3):
         path = f"{D}{fl['id']}-{st}.webp"

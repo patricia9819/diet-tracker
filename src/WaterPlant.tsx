@@ -4,7 +4,7 @@ import { Icon } from './icons'
 import { fmt, Sheet } from './ui'
 import { todayISO } from './util'
 import { toast } from './dialogs'
-import { collection, dayFlower, flowerOf, flowerSrc, pickFlower, STAGES, stageOf, type Flower } from './garden'
+import { collection, dayFlower, flowerOf, flowerSrc, pickFlower, spriteStyle, STAGES, stageOf, type Flower } from './garden'
 
 type Store = ReturnType<typeof useStore>
 
@@ -40,11 +40,10 @@ export function FlowerSprite({ f, stage, scale = 1, className = '', soil = true 
   return (
     <span className={'sprite ' + className} style={{ width: W, height: H }} role="img" aria-label={alt}>
       {soil && pivot > 0 && (stage < 4
-        ? <img className="sprite-soil" src={flowerSrc(f.id, `${stage}s`)} width={W} height={H} alt="" draggable={false} />
-        : f.soil4 && <img className="sprite-soil" src={flowerSrc(f.id, '3s')} alt="" draggable={false}
-            style={{ left: `${f.soil4[0]}%`, top: `${f.soil4[1]}%`, width: `${f.soil4[2]}%`, height: `${f.soil4[3]}%` }} />)}
-      <img className={stage > 0 ? 'sprite-plant sway' : 'sprite-plant'} src={flowerSrc(f.id, stage)} width={W} height={H} alt="" draggable={false}
-        style={{ transformOrigin: `50% ${Math.round((1 - pivot) * 1000) / 10}%` }} />
+        ? <span className="sprite-soil" style={spriteStyle(f, `${stage}s`)} />
+        : f.soil4 && <span className="sprite-soil" style={{ ...spriteStyle(f, '3s'), left: `${f.soil4[0]}%`, top: `${f.soil4[1]}%`, width: `${f.soil4[2]}%`, height: `${f.soil4[3]}%` }} />)}
+      <span className={stage > 0 ? 'sprite-plant sway' : 'sprite-plant'}
+        style={{ ...spriteStyle(f, String(stage)), transformOrigin: `50% ${Math.round((1 - pivot) * 1000) / 10}%` }} />
     </span>
   )
 }

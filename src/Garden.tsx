@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import type { useStore } from './store'
 import { addDays, fmtDate, parseISO, toISO, todayISO } from './util'
-import { collection, dayFlower, dayTasks, FLOWERS, flowerOf, flowerSrc, GROUPS, STAGES, stageOf, type Flower } from './garden'
+import { collection, dayFlower, dayTasks, FLOWERS, flowerOf, flowerSrc, GROUPS, spriteStyle, STAGES, stageOf, type Flower } from './garden'
 import WaterPlant, { FlowerSprite } from './WaterPlant'
 import { streak } from './habits'
 import { getSample } from './ai'
@@ -141,7 +141,7 @@ function Calendar({ store, month, setMonth, onPick }: { store: Store; month: str
             <button key={date} className={'d' + (future ? ' future' : '') + (date === today ? ' today' : '') + (st === 4 ? ' bloom' : '') + (st < 0 && !future ? ' empty' : '')}
               disabled={future} onClick={() => onPick(date)} aria-label={`${fmtDate(date)}${f && st >= 0 ? `，${f.name}・${STAGES[st]}` : '，沒有喝水紀錄'}`}>
               <small>{i + 1}</small>
-              {f && st >= 0 && <img src={flowerSrc(f.id, st)} alt="" loading="lazy" className={'s' + st} />}
+              {f && st >= 0 && <span className={'cal-spr s' + st} style={{ ...spriteStyle(f, String(st)), aspectRatio: `${f.sizes[st][0]} / ${f.sizes[st][1]}` }} />}
               {stamped && <span className="mini-stamp" aria-hidden="true" />}
             </button>
           )
