@@ -1,50 +1,63 @@
 import { useRef, useState } from 'react'
 import { BODY_FIELDS, type WeightEntry as WeightEntryT } from './types'
 import { friendlyError, readScale } from './ai'
-import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { useStore } from './store'
-import { addDays, bmi, bmiLabel, fmtDate, r1, sortedWeights, todayISO, withMovingAvg } from './util'
+import { addDays, fmtDate, r1, sortedWeights, todayISO } from './util'
 import { ask, toast } from './dialogs'
 import { Icon } from './icons'
-import { Bar, PageHead, Seg, Sheet } from './ui'
+import { Bar, PageHead, Sheet } from './ui'
 
 type Store = ReturnType<typeof useStore>
-type Metric = 'kg' | 'fat' | 'bmi'
+type Key = 'kg' | 'fat' | 'muscle'
+const LINES: { k: Key; label: string; unit: string; color: string; band: [number, number]; minSpan: number }[] = [
+  { k: 'kg', label: '體重', unit: 'kg', color: 'var(--accent)', band: [0.66, 0.95], minSpan: 1 },
+  { k: 'fat', label: '體脂', unit: '%', color: 'var(--blue)', band: [0.37, 0.63], minSpan: 1 },
+  { k: 'muscle', label: '肌肉量', unit: 'kg', color: 'var(--warn)', band: [0.06, 0.33], minSpan: 0.6 },
+]
+type Pt = { date: string; kg?: number; fat?: number; muscle?: number }
+
+/** 讓每條線各自待在自己的高度區間，三條線不會擠在一起 */
+function bandDomain(vals: number[], band: [number, number], minSpan: number): [number, number] {
+  if (!vals.length) return [0, 1]
+  const lo = Math.min(...vals), hi = Math.max(...vals)
+  const s = Math.max(hi - lo, minSpan), mid = (hi + lo) / 2
+  const a = mid - s / 2, b = mid + s / 2, k = s / (band[1] - band[0])
+  return [a - band[0] * k, b + (1 - band[1]) * k]
+}
+
+function TrendTip({ active, payload }: { active?: boolean; payload?: { payload: Pt }[] }) {
+  if (!active || !payload?.length) return null
+  const pt = payload[0].payload
+  return (
+    <div className="trend-tip">
+      <b>{fmtDate(pt.date)}</b>
+      {LINES.map((l) => pt[l.k] != null && (
+        <div key={l.k}><i style={{ background: l.color }} />{l.label}<span>{pt[l.k]}<small>{l.unit}</small></span></div>
+      ))}
+    </div>
+  )
+}
 
 export default function WeightView({ store }: { store: Store }) {
   const { data, update } = store
   const p = data.profile!
-  const [metric, setMetric] = useState<Metric>('kg')
   const [range, setRange] = useState<30 | 90 | 0>(30)
   const [entry, setEntry] = useState(false)
   const [showAll, setShowAll] = useState(false)
 
   const ws = sortedWeights(data.weights)
-  const avg = withMovingAvg(data.weights)
   const first = ws[0]
   const last = ws[ws.length - 1]
   const prev = ws[ws.length - 2]
+  const delta = last && prev ? r1(last.kg - prev.kg) : null
 
-  // 依指標整理資料
   const from = range ? addDays(todayISO(), -range) : ''
-  const series = (metric === 'kg'
-    ? avg.map((e) => ({ date: e.date, v: e.kg, avg: e.avg }))
-    : metric === 'bmi'
-      ? avg.map((e) => ({ date: e.date, v: r1(bmi(p, e.kg)), avg: r1(bmi(p, e.avg)) }))
-      : ws.filter((e) => e.bodyFat != null).map((e) => ({ date: e.date, v: e.bodyFat!, avg: e.bodyFat! }))
-  ).filter((e) => e.date >= from)
-
-  const fatList = ws.filter((e) => e.bodyFat != null)
-  const cur = metric === 'kg' ? last?.kg : metric === 'bmi' ? (last ? r1(bmi(p, last.kg)) : undefined) : fatList[fatList.length - 1]?.bodyFat
-  const before = metric === 'kg' ? prev?.kg : metric === 'bmi' ? (prev ? r1(bmi(p, prev.kg)) : undefined) : fatList[fatList.length - 2]?.bodyFat
-  const delta = cur != null && before != null ? r1(cur - before) : null
-  const unit = metric === 'kg' ? 'kg' : metric === 'fat' ? '%' : ''
-  const goalLine = metric === 'kg' ? p.goalWeight : metric === 'bmi' ? r1(bmi(p, p.goalWeight)) : undefined
+  const series: Pt[] = ws.filter((e) => e.date >= from).map((e) => ({ date: e.date, kg: e.kg, fat: e.bodyFat, muscle: e.muscle }))
+  const lines = LINES.filter((l) => series.some((e) => e[l.k] != null))
+  const latestOf = (k: Key) => { const h = ws.map((e) => (k === 'kg' ? e.kg : k === 'fat' ? e.bodyFat : e.muscle)).filter((v): v is number => v != null); return h[h.length - 1] }
 
   const progress = first && last && first.kg > p.goalWeight ? Math.max(0, Math.min(1, (first.kg - last.kg) / (first.kg - p.goalWeight))) : last && last.kg <= p.goalWeight ? 1 : 0
-  const ys = series.flatMap((e) => [e.v, e.avg]).concat(goalLine != null ? [goalLine] : [])
-  const pad = metric === 'kg' ? 1 : 0.5
-  const domain: [number, number] = ys.length ? [Math.floor(Math.min(...ys) - pad), Math.ceil(Math.max(...ys) + pad)] : [0, 1]
 
   const remove = async (dt: string) => {
     if (await ask(`刪除 ${fmtDate(dt)} 的體重紀錄？`, '刪除')) update((d) => ({ ...d, weights: d.weights.filter((w) => w.date !== dt) }))
@@ -53,40 +66,42 @@ export default function WeightView({ store }: { store: Store }) {
   return (
     <>
       <PageHead title="體態紀錄" en="Body Notes" />
-      <Seg label="指標" value={metric} onChange={setMetric} options={[{ v: 'kg', label: '體重' }, { v: 'fat', label: '體脂' }, { v: 'bmi', label: 'BMI' }]} />
 
       <section className="metric-head">
-        <div className="label">{metric === 'kg' ? '目前體重' : metric === 'fat' ? '目前體脂率' : '目前 BMI'}</div>
+        <div className="label">目前體重</div>
         <div className="metric-row">
-          <div className="big">{cur ?? '—'}<span className="unit">{unit}</span></div>
-          {delta !== null && delta !== 0 && <span className={delta < 0 ? 'delta-chip down' : 'delta-chip up'}>{delta < 0 ? '▼' : '▲'} {delta > 0 ? '+' : ''}{delta}{unit && ' ' + unit}（較上次）</span>}
+          <div className="big">{last?.kg ?? '—'}<span className="unit">kg</span></div>
+          {delta !== null && delta !== 0 && <span className={delta < 0 ? 'delta-chip down' : 'delta-chip up'}>{delta < 0 ? '▼' : '▲'} {Math.abs(delta)} kg（較上次）</span>}
         </div>
-        {metric === 'kg' && <div className="goal-note">目標 {p.goalWeight.toFixed(1)} kg</div>}
-        {metric === 'bmi' && cur != null && <div className="goal-note">{bmiLabel(cur)}（目標 {goalLine}）</div>}
+        <div className="goal-note">目標 {p.goalWeight.toFixed(1)} kg</div>
       </section>
 
       <section className="chart">
+        <div className="trend-key">
+          {LINES.map((l) => {
+            const v = latestOf(l.k)
+            return <span key={l.k} className={v == null ? 'off' : ''}><i style={{ background: l.color }} />{l.label}{v != null && <b>{v}<small>{l.unit}</small></b>}</span>
+          })}
+        </div>
         {series.length >= 2 ? (
-          <div style={{ height: 210 }}>
+          <div style={{ height: 220 }}>
             <ResponsiveContainer>
-              <AreaChart data={series} margin={{ top: 8, right: 8, left: -22, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="g-area" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.22} />
-                    <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
+              <LineChart data={series} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
                 <CartesianGrid stroke="var(--line)" vertical={false} />
                 <XAxis dataKey="date" tickFormatter={(d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`} tick={{ fontSize: 11, fill: 'var(--muted)' }} axisLine={false} tickLine={false} minTickGap={20} />
-                <YAxis domain={domain} tick={{ fontSize: 11, fill: 'var(--muted)' }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 10, color: 'var(--text)' }} labelFormatter={(d) => fmtDate(String(d))} formatter={(v, n) => [`${v}${unit && ' ' + unit}`, n === 'avg' ? '7 日平均' : '當天']} />
-                {goalLine != null && <ReferenceLine y={goalLine} stroke="var(--blue)" strokeDasharray="4 4" />}
-                <Area dataKey="avg" type="monotone" stroke="var(--accent)" strokeWidth={2} fill="url(#g-area)" dot={{ r: 3, fill: 'var(--card)', stroke: 'var(--accent)', strokeWidth: 1.5 }} isAnimationActive={false} />
-              </AreaChart>
+                {lines.map((l) => (
+                  <YAxis key={l.k} yAxisId={l.k} hide domain={bandDomain(series.map((e) => e[l.k]).filter((v): v is number => v != null), l.band, l.minSpan)} />
+                ))}
+                <Tooltip content={<TrendTip />} cursor={{ stroke: 'var(--muted)', strokeDasharray: '3 3' }} wrapperStyle={{ outline: 'none', zIndex: 5 }} allowEscapeViewBox={{ x: false, y: true }} />
+                {lines.map((l) => (
+                  <Line key={l.k} yAxisId={l.k} dataKey={l.k} name={l.label} type="monotone" stroke={l.color} strokeWidth={2} connectNulls
+                    dot={{ r: 3, fill: 'var(--card)', stroke: l.color, strokeWidth: 1.5 }} activeDot={{ r: 5, fill: l.color, stroke: 'var(--card)', strokeWidth: 2 }} isAnimationActive={false} />
+                ))}
+              </LineChart>
             </ResponsiveContainer>
           </div>
         ) : (
-          <p className="empty">{metric === 'fat' ? '記錄體重時一併填體脂，就會出現體脂趨勢。' : '記錄兩天以上就會出現趨勢圖。'}</p>
+          <p className="empty">記錄兩天以上就會出現趨勢圖。</p>
         )}
         <div className="range">
           {([30, 90, 0] as const).map((r) => <button key={r} className={range === r ? 'on' : ''} onClick={() => setRange(r)}>{r ? `${r} 天` : '全部'}</button>)}
@@ -217,12 +232,10 @@ function BodyComp({ ws }: { ws: WeightEntryT[] }) {
       <div className="sec-row"><h2 className="sec">身體組成</h2><span className="muted small">{fmtDate(latest)}</span></div>
       <div className="comp">
         {rows.map((r) => {
-          const tone = r.d === null || r.d === 0 || r.good === 'none' ? '' : (r.d < 0) === (r.good === 'down') ? ' good' : ' bad'
           return (
             <div key={r.k} className="comp-cell">
               <small>{r.label}</small>
-              <b>{r.v}<span>{r.unit}</span></b>
-              {r.d !== null && r.d !== 0 && <em className={'comp-d' + tone}>{r.d > 0 ? '▲' : '▼'} {Math.abs(r.d)}</em>}
+              <b>{r.v}<span>{r.unit}</span>{r.d !== null && r.d !== 0 && <em className={'comp-d ' + (r.d > 0 ? 'up' : 'down')}>{r.d > 0 ? '▲' : '▼'}{Math.abs(r.d)}</em>}</b>
             </div>
           )
         })}

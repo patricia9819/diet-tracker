@@ -3,7 +3,7 @@
   --bg: #f5f4ef; --card: #fbfaf7; --tile: #eceeea; --surface: #e8ebe5;
   --text: #2a2d29; --muted: #7c8179; --line: #e1e1da; --track: #e3e5df;
   --accent: #6b8a63; --accent-2: #4e6a48; --accent-soft: #e1e9dc; --blue: #8ea3ad; --blue-soft: #e2e9eb;
-  --ink: #2e312d; --on-ink: #f5f4ef; --bad: #b2674a; --bad-soft: #f3e3db; --warn: #9a6b1f;
+  --ink: #2e312d; --on-ink: #f5f4ef; --bad: #b2674a; --bad-soft: #f3e3db; --warn: #9a6b1f; --up: #c8453b; --down: #3d8a4f;
   --alert-bg: #f4ecd8; --alert-fg: #7a5512; --shadow: rgba(40, 52, 36, .07); --scrim: rgba(28, 32, 26, .42);
   --deco-a: #c9d6c1; --deco-b: #b8c7cd;
   --art-bg: #ecebe5; --art-light: #fbfaf6; --art-leaf: #b6c2ad; --art-cloth: #e3e2dc; --art-shadow: rgba(60, 64, 56, .14);
@@ -22,7 +22,7 @@
     --bg: #141613; --card: #1b1e1a; --tile: #212520; --surface: #252a24;
     --text: #e7e9e3; --muted: #9ba196; --line: #2d322b; --track: #2c3229;
     --accent: #9db892; --accent-2: #bcd1b2; --accent-soft: #273225; --blue: #9fb3bc; --blue-soft: #233035;
-    --ink: #e7e9e3; --on-ink: #141613; --bad: #e0927a; --bad-soft: #3a2621; --warn: #e3b45a;
+    --ink: #e7e9e3; --on-ink: #141613; --bad: #e0927a; --bad-soft: #3a2621; --warn: #e3b45a; --up: #f08a80; --down: #86c991;
     --alert-bg: #352c17; --alert-fg: #ecd08c; --shadow: rgba(0, 0, 0, .35); --scrim: rgba(0, 0, 0, .6);
     --deco-a: #33412f; --deco-b: #2b3a40;
     --art-bg: #1f221e; --art-light: #2c302a; --art-leaf: #3d4b38; --art-cloth: #262a25; --art-shadow: rgba(0, 0, 0, .35);
@@ -39,7 +39,7 @@
   --bg: #141613; --card: #1b1e1a; --tile: #212520; --surface: #252a24;
   --text: #e7e9e3; --muted: #9ba196; --line: #2d322b; --track: #2c3229;
   --accent: #9db892; --accent-2: #bcd1b2; --accent-soft: #273225; --blue: #9fb3bc; --blue-soft: #233035;
-  --ink: #e7e9e3; --on-ink: #141613; --bad: #e0927a; --bad-soft: #3a2621; --warn: #e3b45a;
+  --ink: #e7e9e3; --on-ink: #141613; --bad: #e0927a; --bad-soft: #3a2621; --warn: #e3b45a; --up: #f08a80; --down: #86c991;
   --alert-bg: #352c17; --alert-fg: #ecd08c; --shadow: rgba(0, 0, 0, .35); --scrim: rgba(0, 0, 0, .6);
   --deco-a: #33412f; --deco-b: #2b3a40;
   --art-bg: #1f221e; --art-light: #2c302a; --art-leaf: #3d4b38; --art-cloth: #262a25; --art-shadow: rgba(0, 0, 0, .35);
@@ -747,6 +747,16 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .comp-cell small { font-size: 12px; color: var(--muted); }
 .comp-cell b { font-family: var(--serif); font-size: 21px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .comp-cell b span { font-family: var(--sans); font-size: 12px; color: var(--muted); margin-left: 3px; font-weight: 400; }
-.comp-d { font-style: normal; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.comp-d.good { color: var(--accent-2); } .comp-d.bad { color: var(--bad); }
+.comp-d { font-family: var(--sans); font-style: normal; font-size: 11.5px; font-weight: 500; margin-left: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; vertical-align: 2px; }
+.comp-d.up { color: var(--up); } .comp-d.down { color: var(--down); }
+.trend-key { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 6px; font-size: 12px; color: var(--muted); }
+.trend-key span { display: inline-flex; align-items: center; gap: 5px; }
+.trend-key span.off { opacity: .45; }
+.trend-key i, .trend-tip i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.trend-key b { font-family: var(--serif); font-weight: 500; font-size: 14px; color: var(--text); font-variant-numeric: tabular-nums; }
+.trend-key b small, .trend-tip small { font-size: 10.5px; color: var(--muted); margin-left: 2px; font-weight: 400; }
+.trend-tip { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 11px; box-shadow: 0 6px 18px rgba(0,0,0,.12); font-size: 12.5px; min-width: 128px; }
+.trend-tip > b { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+.trend-tip div { display: flex; align-items: center; gap: 6px; line-height: 1.7; color: var(--text); }
+.trend-tip div span { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
 .block-btn { width: 100%; margin-bottom: 6px; }
