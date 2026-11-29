@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { useStore } from './store'
 import { MEALS, mealPhotos, type LogEntry, type Meal } from './types'
-import { r1, sortedWeights, sumLogs, targets, todayISO } from './util'
+import { addDays, r1, sortedWeights, sumLogs, targets, todayISO } from './util'
+import MenuCard from './MenuCard'
 import AddFood from './AddFood'
 import { streak } from './habits'
 import { dayActivity } from './activity'
@@ -64,8 +65,31 @@ export default function Today({ store, currentKg, goBody, goGarden }: { store: S
     { icon: 'wheat', name: '碳水', v: total.carbs, goal: t.carbs, tone: 'blue' as const }
   ]
 
+  // 左右滑動切換日期：往左滑看下一天、往右滑看前一天
+  const pageRef = useRef<HTMLDivElement>(null)
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const go = (n: number) => {
+    const next = addDays(date, n)
+    const el = pageRef.current
+    if (next > todayISO()) { el?.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-14px)' }, { transform: 'translateX(0)' }], { duration: 260, easing: 'ease-out' }); return }
+    setDate(next); setOpen(null)
+    el?.animate([{ transform: `translateX(${n > 0 ? 36 : -36}px)`, opacity: 0.2 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 240, easing: 'ease-out' })
+  }
+  const swipe = {
+    onTouchStart: (e: React.TouchEvent) => {
+      const t = e.target as Element
+      touch.current = t.closest('.sheet-bg, .meal-pics, .chips, input, textarea') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const t = touch.current; touch.current = null
+      if (!t) return
+      const dx = e.changedTouches[0].clientX - t.x, dy = e.changedTouches[0].clientY - t.y
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) go(dx < 0 ? 1 : -1)
+    }
+  }
+
   return (
-    <>
+    <div className="swipe-page" ref={pageRef} {...swipe}>
       <PageHead title="飲食日誌" en="Food Journal" right={<DateButton value={date} onChange={setDate} />} />
 
       <section className="hero-kcal">
@@ -158,7 +182,9 @@ export default function Today({ store, currentKg, goBody, goGarden }: { store: S
         })}
       </section>
 
-      <p className="note">熱量與營養數值為估計，僅供參考，不能取代醫療建議。</p>
+      <MenuCard store={store} date={date} />
+
+      <p className="note">熱量與營養數值為估計，僅供參考，左右滑動可切換日期。</p>
 
       {editing && <EditLog store={store} log={editing} onClose={() => setEditing(null)} />}
       {viewing && (() => {
@@ -181,7 +207,7 @@ export default function Today({ store, currentKg, goBody, goGarden }: { store: S
         )
       })()}
       {adding && <AddFood store={store} date={date} meal={adding} onClose={() => setAdding(null)} />}
-    </>
+    </div>
   )
 }
 
