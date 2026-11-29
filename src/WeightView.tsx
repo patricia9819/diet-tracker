@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { BODY_FIELDS, type WeightEntry as WeightEntryT } from './types'
+import { assess, type Assessment, type Check } from './health'
 import { friendlyError, readScale } from './ai'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { useStore } from './store'
@@ -116,6 +117,8 @@ export default function WeightView({ store }: { store: Store }) {
         </section>
       )}
 
+      <HealthCard a={assess(p, ws)} />
+
       <BodyComp ws={ws} />
 
       <section className="block">
@@ -145,8 +148,8 @@ export default function WeightView({ store }: { store: Store }) {
   )
 }
 
-type Draft = Record<'kg' | 'bodyFat' | 'muscle' | 'muscleScore' | 'visceral' | 'bone' | 'water' | 'bmr' | 'bodyAge', string>
-const emptyDraft = (): Draft => ({ kg: '', bodyFat: '', muscle: '', muscleScore: '', visceral: '', bone: '', water: '', bmr: '', bodyAge: '' })
+type Draft = Record<'kg' | 'bodyFat' | 'muscle' | 'muscleScore' | 'visceral' | 'bone' | 'water' | 'bmr' | 'bodyAge' | 'waist', string>
+const emptyDraft = (): Draft => ({ kg: '', bodyFat: '', muscle: '', muscleScore: '', visceral: '', bone: '', water: '', bmr: '', bodyAge: '', waist: '' })
 
 function WeightEntry({ store, onClose }: { store: Store; onClose: () => void }) {
   const last = sortedWeights(store.data.weights).pop()
@@ -166,8 +169,8 @@ function WeightEntry({ store, onClose }: { store: Store; onClose: () => void }) 
       if (!r.kg) throw new Error('截圖裡沒有讀到體重，請換一張清楚的截圖。')
       setDate(r.date); setTime(r.time)
       const v = (x: number | null) => (x === null || (!x && x !== 0) ? '' : String(x))
-      setF({ kg: v(r.kg), bodyFat: r.bodyFat ? v(r.bodyFat) : '', muscle: r.muscle ? v(r.muscle) : '', muscleScore: v(r.muscleScore), visceral: r.visceral ? v(r.visceral) : '',
-        bone: r.bone ? v(r.bone) : '', water: r.water ? v(r.water) : '', bmr: r.bmr ? v(r.bmr) : '', bodyAge: r.bodyAge ? v(r.bodyAge) : '' })
+      setF((o) => ({ waist: o.waist, kg: v(r.kg), bodyFat: r.bodyFat ? v(r.bodyFat) : '', muscle: r.muscle ? v(r.muscle) : '', muscleScore: v(r.muscleScore), visceral: r.visceral ? v(r.visceral) : '',
+        bone: r.bone ? v(r.bone) : '', water: r.water ? v(r.water) : '', bmr: r.bmr ? v(r.bmr) : '', bodyAge: r.bodyAge ? v(r.bodyAge) : '' }))
       setMore(true); setRead(true)
     } catch (e) { setErr(friendlyError(e)) }
     setBusy(false)
@@ -183,8 +186,10 @@ function WeightEntry({ store, onClose }: { store: Store; onClose: () => void }) 
       if (isFinite(n) && f[x.k] !== '') (entry as unknown as Record<string, number>)[x.k] = n
     }
     if (time) entry.time = time
+    const next = [...store.data.weights.filter((w) => w.date !== date), entry]
     store.update((d) => ({ ...d, weights: [...d.weights.filter((w) => w.date !== date), entry] }))
-    toast(`已記錄 ${v} kg`)
+    const a = assess(store.data.profile!, next)
+    toast(a && a.date === date ? `已記錄 ${v} kg・${a.verdict}` : `已記錄 ${v} kg`)
     onClose()
   }
   const field = (k: keyof Draft) => {
@@ -208,7 +213,7 @@ function WeightEntry({ store, onClose }: { store: Store; onClose: () => void }) 
       </div>
       {more ? (
         <div className="grid2">
-          {field('visceral')}{field('water')}{field('bmr')}{field('bodyAge')}{field('bone')}{field('muscleScore')}
+          {field('visceral')}{field('water')}{field('bmr')}{field('bodyAge')}{field('bone')}{field('muscleScore')}{field('waist')}
         </div>
       ) : <button className="link-add" onClick={() => setMore(true)}>填寫更多身體數據<Icon name="chevronDown" size={16} /></button>}
       <p className="note">建議每天早上起床、如廁後、吃早餐前量，比較準。</p>
@@ -241,5 +246,54 @@ function BodyComp({ ws }: { ws: WeightEntryT[] }) {
         })}
       </div>
     </section>
+  )
+}
+
+/** 身體狀況評估：依國健署等公開標準分級 */
+function HealthCard({ a }: { a: Assessment | null }) {
+  const [open, setOpen] = useState(false)
+  if (!a) return null
+  return (
+    <section className="block">
+      <div className="sec-row"><h2 className="sec">身體狀況評估</h2><span className="muted small">{fmtDate(a.date)}</span></div>
+      <div className={'verdict lv-' + a.level}>
+        <b>{a.verdict}</b>
+        <p>{a.advice}</p>
+        {a.flags.length > 0 && <ul>{a.flags.map((f) => <li key={f}>{f}</li>)}</ul>}
+      </div>
+      <div className="hcs">{a.checks.map((c) => <HealthRow key={c.key} c={c} />)}</div>
+      <button className="link-add" onClick={() => setOpen(!open)}>評估標準與來源<Icon name="chevronDown" size={16} /></button>
+      {open && (
+        <div className="note hc-src">
+          <p>・BMI、腰圍：衛福部國民健康署成人體位標準（BMI 18.5–24 健康體重；腰圍女性 ≥ 80、男性 ≥ 90 cm 為腹部肥胖）。</p>
+          <p>・體脂率：國健署沒有訂正式切點，採國內衛教常用的參考值（30 歲以上女性 20–27% 標準、≥ 30% 肥胖；男性 17–23%、≥ 25%）。</p>
+          <p>・去脂體重指數：歐洲臨床營養學會 ESPEN 2015 營養不良診斷共識，女性 &lt; 15、男性 &lt; 17 kg/m² 為偏低。</p>
+          <p>・內臟脂肪等級、體水分率、體內年齡：體脂計廠商（Tanita／Omron）的判定方式，不同品牌算法不同，請以同一台體脂計的變化為主。</p>
+          <p>腰圍不是體脂計量的，記錄體重時點「填寫更多身體數據」就可以手動填。這些評估僅供自我追蹤參考，不是醫療診斷。</p>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function HealthRow({ c }: { c: Check }) {
+  const max = c.bands[c.bands.length - 1].to
+  const span = max - c.min
+  const pos = Math.max(0, Math.min(1, (c.v - c.min) / span))
+  let prev = c.min
+  return (
+    <div className="hc">
+      <div className="hc-top">
+        <span>{c.label}</span>
+        <b>{c.v}{c.unit && <small>{c.unit}</small>}</b>
+        <em className={'lv-chip lv-' + c.level}>{c.tag}</em>
+      </div>
+      <div className="hc-bar">
+        {c.bands.map((b, i) => { const w = (b.to - prev) / span; prev = b.to; return <i key={i} className={'lv-' + b.level} style={{ flexGrow: w }} /> })}
+        <span className="hc-mark" style={{ left: `${pos * 100}%` }} />
+      </div>
+      <small className="hc-range">{c.range}・{c.source}</small>
+      {c.note && <small className="hc-range">{c.note}</small>}
+    </div>
   )
 }

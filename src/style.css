@@ -760,3 +760,26 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .trend-tip div { display: flex; align-items: center; gap: 6px; line-height: 1.7; color: var(--text); }
 .trend-tip div span { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
 .block-btn { width: 100%; margin-bottom: 6px; }
+
+/* 身體狀況評估 */
+.verdict { border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--lv); }
+.verdict b { display: block; font-family: var(--serif); font-size: 17px; font-weight: 600; color: var(--lv); }
+.verdict p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.65; color: var(--text); }
+.verdict ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--text); }
+.lv-low { --lv: var(--blue); --lv-soft: var(--blue-soft); }
+.lv-ok { --lv: var(--accent-2); --lv-soft: var(--accent-soft); }
+.lv-high { --lv: var(--warn); --lv-soft: color-mix(in srgb, var(--warn) 18%, transparent); }
+.lv-over { --lv: var(--bad); --lv-soft: var(--bad-soft); }
+.hcs { display: flex; flex-direction: column; gap: 14px; }
+.hc-top { display: flex; align-items: baseline; gap: 8px; font-size: 13.5px; }
+.hc-top > span { color: var(--muted); }
+.hc-top b { font-family: var(--serif); font-size: 19px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.hc-top b small { font-family: var(--sans); font-size: 11.5px; color: var(--muted); margin-left: 3px; font-weight: 400; }
+.lv-chip { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 999px; color: var(--lv); background: var(--lv-soft); white-space: nowrap; }
+.hc-bar { position: relative; display: flex; gap: 2px; height: 7px; margin: 7px 0 5px; }
+.hc-bar i { flex-basis: 0; background: var(--lv); opacity: .38; }
+.hc-bar i:first-of-type { border-radius: 4px 0 0 4px; } .hc-bar i:last-of-type { border-radius: 0 4px 4px 0; }
+.hc-mark { position: absolute; top: 50%; width: 13px; height: 13px; border-radius: 50%; background: var(--card); border: 3px solid var(--ink); transform: translate(-50%, -50%); box-sizing: border-box; }
+.hc-range { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.hc-src p { margin: 0 0 6px; }
+.hcs + .link-add { margin-top: 14px; }

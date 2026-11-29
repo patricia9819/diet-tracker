@@ -31,6 +31,7 @@ export interface WeightEntry {
   date: string // YYYY-MM-DD
   kg: number
   bodyFat?: number
+  waist?: number // 腰圍 cm（手動填）
   // 體脂計的其他數據（截圖匯入）
   muscle?: number       // 肌肉量 kg
   muscleScore?: number  // 肌肉量判定指數
@@ -42,7 +43,7 @@ export interface WeightEntry {
   time?: string         // 量測時間 HH:MM
 }
 
-export const BODY_FIELDS: { k: 'kg' | 'bodyFat' | 'muscle' | 'muscleScore' | 'visceral' | 'bone' | 'water' | 'bmr' | 'bodyAge'; label: string; unit: string; good: 'down' | 'up' | 'none' }[] = [
+export const BODY_FIELDS: { k: 'kg' | 'bodyFat' | 'muscle' | 'muscleScore' | 'visceral' | 'bone' | 'water' | 'bmr' | 'bodyAge' | 'waist'; label: string; unit: string; good: 'down' | 'up' | 'none' }[] = [
   { k: 'kg', label: '體重', unit: 'kg', good: 'down' },
   { k: 'bodyFat', label: '體脂肪率', unit: '%', good: 'down' },
   { k: 'muscle', label: '肌肉量', unit: 'kg', good: 'up' },
@@ -51,7 +52,8 @@ export const BODY_FIELDS: { k: 'kg' | 'bodyFat' | 'muscle' | 'muscleScore' | 'vi
   { k: 'bone', label: '推定骨量', unit: 'kg', good: 'none' },
   { k: 'water', label: '體水分率', unit: '%', good: 'up' },
   { k: 'bmr', label: '基礎代謝量', unit: 'kcal', good: 'up' },
-  { k: 'bodyAge', label: '體內年齡', unit: '歲', good: 'down' }
+  { k: 'bodyAge', label: '體內年齡', unit: '歲', good: 'down' },
+  { k: 'waist', label: '腰圍', unit: 'cm', good: 'down' }
 ]
 
 export interface Nutrients {

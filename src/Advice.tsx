@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { useStore } from './store'
 import { friendlyError, getAdvice } from './ai'
+import { assess, assessmentText } from './health'
 import { Icon } from './icons'
 import { PageHead } from './ui'
 import { dayActivity } from './activity'
@@ -24,6 +25,9 @@ export function buildReport(d: AppData) {
     '',
     '# 體重（最近 21 天）',
     ws.filter((w) => w.date >= addDays(todayISO(), -21)).map((w) => `${w.date}: ${w.kg} kg`).join('\n') || '沒有紀錄',
+    '',
+    '# 身體狀況（依國健署等標準評估）',
+    assessmentText(assess(p, d.weights)) || '沒有紀錄',
     '',
     '# 最近 7 天飲食與活動'
   ]
