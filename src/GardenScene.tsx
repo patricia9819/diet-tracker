@@ -59,6 +59,9 @@ function lightAt(m: number) {
 }
 const phaseName = (m: number) => (m < 300 ? '深夜' : m < 420 ? '清晨' : m < 660 ? '早上' : m < 810 ? '中午' : m < 1020 ? '午後' : m < 1110 ? '黃昏' : m < 1260 ? '晚上' : '深夜')
 
+/** 開花後會長到溫室藤蔓上的花：紫藤花 f05、玫瑰 f04、白玫瑰 f21 */
+const VINE_FLOWERS = new Set(['f05', 'f04', 'f21'])
+
 export default function GardenScene({ store }: { store: Store }) {
   const { data } = store
   const goal = data.profile!.waterGoal ?? 2000
@@ -70,13 +73,14 @@ export default function GardenScene({ store }: { store: Store }) {
   const night = light.stars > 0.3
 
   // 開過花的日子依序種成一小叢；種滿之後顯示最近的
-  const blooms = useMemo(() => Object.keys(data.water).filter((d) => d < today && stageOf(data.water[d], goal) === 4).sort(), [data.water, goal, today])
+  // 紫藤、玫瑰、白玫瑰開花後會爬到溫室兩側的藤蔓上，不再佔花圃的位置
+  const blooms = useMemo(() => Object.keys(data.water).filter((d) => d < today && stageOf(data.water[d], goal) === 4 && !VINE_FLOWERS.has(dayFlower(data, d) ?? '')).sort(), [data, goal, today])
   const shown = blooms.slice(-SPOTS.length)
   const planted = shown.map((d, i) => ({ date: d, f: flowerOf(dayFlower(data, d)), spot: SPOTS[i] })).filter((p): p is { date: string; f: Flower; spot: typeof SPOTS[number] } => !!p.f)
   // 溫室兩側的藤蔓：種過紫藤花就長出紫藤，種過玫瑰／白玫瑰就爬滿玫瑰
   const got = useMemo(() => collection(data), [data])
   const hasWisteria = got.has('f05')
-  const hasRose = got.has('f04') || got.has('f21')
+  const hasRose = got.has('f04') || got.has('f21')  // 對應 VINE_FLOWERS
   const todayStage = stageOf(data.water[today] ?? 0, goal)
   const todayFlower = flowerOf(dayFlower(data, today))
   const todaySpot = SPOTS[Math.min(shown.length, SPOTS.length - 1)]
