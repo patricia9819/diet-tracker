@@ -7,10 +7,11 @@ import { friendlyError, maxImages, readSteps, type StepRead } from './ai'
 import { extractFrames } from './video'
 import { ask, toast } from './dialogs'
 import { Icon } from './icons'
-import { Bar, DateButton, PageHead, Seg, Sheet, dateLabel, fmt } from './ui'
+import { Bar, DateButton, NavArrows, PageHead, Seg, Sheet, dateLabel, fmt, useSwipeNav } from './ui'
 
 type Store = ReturnType<typeof useStore>
 type Range = 'week' | 'month' | 'quarter'
+const fmtShort = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`
 
 export default function Activity({ store }: { store: Store }) {
   const { data, update } = store
@@ -26,9 +27,19 @@ export default function Activity({ store }: { store: Store }) {
   const exs = data.exercises.filter((e) => e.date === date)
   const isToday = date === todayISO()
 
-  // 統計區間
+  // 統計區間（可以左右滑動看前後幾期）
   const days = range === 'week' ? 7 : range === 'month' ? 30 : 91
-  const list = Array.from({ length: days }, (_, i) => addDays(todayISO(), i - days + 1))
+  const [offset, setOffset] = useState(0)
+  const end = addDays(todayISO(), -days * offset)
+  const list = Array.from({ length: days }, (_, i) => addDays(end, i - days + 1))
+  const firstStep = Object.keys(data.steps ?? {}).concat(data.exercises.map((e) => e.date)).sort()[0] ?? todayISO()
+  const canPrev = list[0] > firstStep
+  const swipe = useSwipeNav((n) => {
+    if (n > 0 ? offset === 0 : !canPrev) return false
+    setOffset(offset - n); setTip(null); return true
+  })
+  const [tip, setTip] = useState<number | null>(null)
+  const periodLabel = offset === 0 ? (range === 'week' ? '最近 7 天' : range === 'month' ? '最近 30 天' : '最近三個月') : `${fmtShort(list[0])} – ${fmtShort(list[list.length - 1])}`
   const stepsOf = (d: string) => data.steps?.[d]?.steps ?? 0
   const totSteps = list.reduce((s, d) => s + stepsOf(d), 0)
   const logged = list.filter((d) => stepsOf(d) > 0).length
@@ -41,6 +52,15 @@ export default function Activity({ store }: { store: Store }) {
         return { key: ds[0], label: `${+ds[0].slice(5, 7)}/${+ds[0].slice(8)}`, v: n ? ds.reduce((s, d) => s + stepsOf(d), 0) / n : 0, hit: false }
       })
     : list.map((d) => ({ key: d, label: range === 'week' ? '日一二三四五六'[parseISO(d).getDay()] : String(+d.slice(8)), v: stepsOf(d), hit: stepsOf(d) >= goal }))
+  // 點長條時的小對話框內容
+  const tipInfo = (i: number) => {
+    if (range === 'quarter') {
+      const ds = list.slice(i * 7, i * 7 + 7)
+      return { title: `${fmtShort(ds[0])} – ${fmtShort(ds[ds.length - 1])}`, lines: [`平均 ${fmt(bars[i].v)} 步／天`, `共 ${fmt(ds.reduce((s, d) => s + stepsOf(d), 0))} 步`, `消耗 ${fmt(ds.reduce((s, d) => s + dayActivity(data, d, kg).total, 0))} kcal`] }
+    }
+    const d = list[i], act = dayActivity(data, d, kg)
+    return { title: fmtDate(d), lines: [`${fmt(act.steps)} 步${act.steps >= goal ? '・達標' : ''}`, `消耗 ${fmt(act.total)} kcal${act.ex ? `（含運動 ${fmt(act.ex)}）` : ''}`] }
+  }
 
   const removeSteps = async () => {
     if (await ask(`刪除 ${fmtDate(date)} 的步數？`, '刪除')) update((d) => { const s = { ...d.steps }; delete s[date]; return { ...d, steps: s } })
@@ -99,13 +119,16 @@ export default function Activity({ store }: { store: Store }) {
 
       <section className="block">
         <h2 className="sec">活動統計</h2>
-        <Seg label="統計區間" value={range} onChange={setRange} options={[{ v: 'week', label: '本週' }, { v: 'month', label: '本月' }, { v: 'quarter', label: '近三月' }]} />
+        <Seg label="統計區間" value={range} onChange={(v) => { setRange(v); setOffset(0); setTip(null) }} options={[{ v: 'week', label: '本週' }, { v: 'month', label: '本月' }, { v: 'quarter', label: '近三月' }]} />
+        <div className="act-swipe" ref={swipe.ref} {...swipe.handlers}>
+        <div className="act-period"><NavArrows label={periodLabel} onPrev={canPrev ? () => swipe.move(-1) : undefined} onNext={offset > 0 ? () => swipe.move(1) : undefined} /></div>
         <div className="stat-row">
           <div><small>總步數</small><b>{fmt(totSteps)}<span>步</span></b></div>
           <div><small>平均每日</small><b>{fmt(logged ? totSteps / logged : 0)}<span>步</span></b></div>
           <div><small>消耗熱量</small><b>{fmt(totKcal)}<span>kcal</span></b></div>
         </div>
-        <StepBars bars={bars} goal={goal} />
+        <StepBars bars={bars} goal={goal} tip={tip} onTip={setTip} info={tip != null ? tipInfo(tip) : null} />
+        </div>
       </section>
 
       <p className="note">
@@ -134,15 +157,17 @@ function Leaves() {
   )
 }
 
-function StepBars({ bars, goal }: { bars: { key: string; label: string; v: number; hit: boolean }[]; goal: number }) {
+function StepBars({ bars, goal, tip, onTip, info }: { bars: { key: string; label: string; v: number; hit: boolean }[]; goal: number; tip: number | null; onTip: (i: number | null) => void; info: { title: string; lines: string[] } | null }) {
   const W = 320, H = 150, top = 10, bottom = 22, left = 30
   const max = Math.max(goal, ...bars.map((b) => b.v)) * 1.1
   const ticks = [0, max / 3, (max * 2) / 3].map((v) => Math.round(v / 1000) * 1000).filter((v, i, a) => a.indexOf(v) === i)
   const y = (v: number) => top + (H - top - bottom) * (1 - v / max)
   const bw = (W - left) / bars.length
   const every = bars.length > 14 ? Math.ceil(bars.length / 8) : 1
+  const tipX = tip != null ? ((left + tip * bw + bw / 2) / W) * 100 : 0
   return (
-    <svg className="bars" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="每日步數長條圖">
+    <div className="bars-wrap" onClick={(e) => { if (!(e.target as Element).closest('.bar-hit')) onTip(null) }}>
+    <svg className="bars" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="每日步數長條圖，點長條看當天數字">
       {ticks.map((t) => (
         <g key={t}>
           <line x1={left} x2={W} y1={y(t)} y2={y(t)} className="grid" />
@@ -155,12 +180,21 @@ function StepBars({ bars, goal }: { bars: { key: string; label: string; v: numbe
         const h = b.v ? Math.max(2, y(0) - y(b.v)) : 0
         return (
           <g key={b.key}>
-            {h > 0 && <rect x={x} y={y(0) - h} width={bw * 0.6} height={h} rx={Math.min(3, bw * 0.2)} className={b.hit ? 'bar hit' : 'bar'} />}
+            {tip === i && <rect x={left + i * bw} y={top} width={bw} height={y(0) - top} className="bar-sel" />}
+            {h > 0 && <rect x={x} y={y(0) - h} width={bw * 0.6} height={h} rx={Math.min(3, bw * 0.2)} className={(b.hit ? 'bar hit' : 'bar') + (tip === i ? ' on' : '')} />}
             {i % every === 0 && <text x={x + bw * 0.3} y={H - 6} textAnchor="middle" className="tick">{b.label}</text>}
+            <rect x={left + i * bw} y={0} width={bw} height={H} className="bar-hit" onClick={() => onTip(tip === i ? null : i)} />
           </g>
         )
       })}
     </svg>
+    {info && (
+      <div className="bar-tip" style={{ left: `${Math.min(80, Math.max(20, tipX))}%` }} role="status">
+        <b>{info.title}</b>
+        {info.lines.map((l) => <span key={l}>{l}</span>)}
+      </div>
+    )}
+    </div>
   )
 }
 

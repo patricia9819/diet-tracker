@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import type React from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from './icons'
 import { parseISO, todayISO } from './util'
@@ -77,5 +78,39 @@ export function PlanNote({ plan }: { plan: { name: string; why: string[] } }) {
       <b>依身體狀況評估：{plan.name}</b>
       {plan.why.length > 0 && <ul>{plan.why.map((w) => <li key={w}>{w}</li>)}</ul>}
     </div>
+  )
+}
+
+/** 左右滑動切換（前一個／下一個）。go(n) 回傳 false 代表到底了，畫面輕輕彈一下 */
+export function useSwipeNav(go: (n: number) => boolean) {
+  const ref = useRef<HTMLDivElement>(null)
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const move = (n: number) => {
+    const ok = go(n)
+    const el = ref.current
+    if (!el) return
+    if (!ok) el.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${n > 0 ? -12 : 12}px)` }, { transform: 'translateX(0)' }], { duration: 260, easing: 'ease-out' })
+    else el.animate([{ transform: `translateX(${n > 0 ? 32 : -32}px)`, opacity: 0.25 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 240, easing: 'ease-out' })
+  }
+  const handlers = {
+    onTouchStart: (e: React.TouchEvent) => { touch.current = (e.target as Element).closest('.sheet-bg, button, input') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY } },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const t = touch.current; touch.current = null
+      if (!t) return
+      const dx = e.changedTouches[0].clientX - t.x, dy = e.changedTouches[0].clientY - t.y
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) move(dx < 0 ? 1 : -1) // 往左滑看下一個
+    },
+  }
+  return { ref, handlers, move }
+}
+
+/** ‹ 標籤 › 切換列 */
+export function NavArrows({ label, onPrev, onNext }: { label: string; onPrev?: () => void; onNext?: () => void }) {
+  return (
+    <span className="rec-nav">
+      <button onClick={onPrev} disabled={!onPrev} aria-label="前一個"><Icon name="chevronLeft" size={16} /></button>
+      <span>{label}</span>
+      <button onClick={onNext} disabled={!onNext} aria-label="下一個"><Icon name="chevron" size={16} /></button>
+    </span>
   )
 }

@@ -6,7 +6,7 @@ import WaterPlant, { FlowerSprite } from './WaterPlant'
 import { streak } from './habits'
 import { getSample } from './ai'
 import { Icon } from './icons'
-import { Sheet, fmt } from './ui'
+import { NavArrows, Sheet, fmt, useSwipeNav } from './ui'
 import type React from 'react'
 import GardenScene from './GardenScene'
 
@@ -20,7 +20,18 @@ export default function Garden({ store }: { store: Store }) {
   const [month, setMonth] = useState(today.slice(0, 7))
   const [day, setDay] = useState<string | null>(null)
   const [dex, setDex] = useState<Flower | null>(null)
-  const { tasks, done } = dayTasks(data)
+  // 今日花朵與今日任務：可以左右滑動看前後天
+  const firstDay = useMemo(() => [...Object.keys(data.water), ...data.logs.map((l) => l.date), ...data.weights.map((w) => w.date)].sort()[0] ?? today, [data, today])
+  const [gDate, setGDate] = useState(today)
+  const isToday = gDate === today
+  const swipe = useSwipeNav((n) => {
+    const d = addDays(gDate, n)
+    if (d > today || d < firstDay) return false
+    setGDate(d); return true
+  })
+  const navLabel = isToday ? '今天' : fmtDate(gDate)
+  const navProps = { label: navLabel, onPrev: addDays(gDate, -1) >= firstDay ? () => swipe.move(-1) : undefined, onNext: !isToday ? () => swipe.move(1) : undefined }
+  const { tasks, done } = dayTasks(data, gDate)
   const bloomsThisMonth = Object.keys(data.water).filter((d) => d.startsWith(today.slice(0, 7)) && stageOf(data.water[d], goal) === 4).length
 
   return (
@@ -38,14 +49,16 @@ export default function Garden({ store }: { store: Store }) {
         <span>圖鑑 <b>{got.size}</b>/{FLOWERS.length}</span>
       </div>
 
+      <div className="g-swipe" ref={swipe.ref} {...swipe.handlers}>
       <section className="g-card layered">
-        <h2 className="g-sec">今日花朵<em>每天第一次澆水時抽一種花</em></h2>
-        <WaterPlant store={store} date={today} variant="garden" />
+        <h2 className="g-sec g-sec-nav">{isToday ? '今日花朵' : '當天花朵'}<NavArrows {...navProps} /></h2>
+        {isToday && <p className="g-sub">每天第一次澆水時抽一種花</p>}
+        <WaterPlant key={gDate} store={store} date={gDate} variant="garden" />
       </section>
 
       <section className="g-card">
-        <h2 className="g-sec">今日任務</h2>
-        {done && <div className="stamp" aria-label="今日完成">今日<br />完成<small>{+today.slice(5, 7)}.{+today.slice(8)}</small></div>}
+        <h2 className="g-sec g-sec-nav">{isToday ? '今日任務' : '當天任務'}<NavArrows {...navProps} /></h2>
+        {done && <div className="stamp" aria-label={isToday ? '今日完成' : '當天完成'}>{isToday ? '今日' : '當天'}<br />完成<small>{+gDate.slice(5, 7)}.{+gDate.slice(8)}</small></div>}
         <div className="checks">
           {tasks.map((t) => (
             <div key={t.key} className={t.done ? 'ok' : ''}>
@@ -53,8 +66,9 @@ export default function Garden({ store }: { store: Store }) {
             </div>
           ))}
         </div>
-        <p className="g-hint">{done ? '今天五項都完成了，月曆上也蓋了一個小印記。' : '三餐、體重、喝水都完成時，會蓋下「今日完成」印章。'}</p>
+        <p className="g-hint">{done ? (isToday ? '今天五項都完成了，月曆上也蓋了一個小印記。' : '這天五項都完成了。') : isToday ? '三餐、體重、喝水都完成時，會蓋下「今日完成」印章。' : `這天完成了 ${tasks.filter((t) => t.done).length} / ${tasks.length} 項。`}</p>
       </section>
+      </div>
 
       <Calendar store={store} month={month} setMonth={setMonth} onPick={setDay} />
 
