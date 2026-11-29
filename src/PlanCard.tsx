@@ -14,6 +14,9 @@ export default function PlanCard({ store }: { store: Store }) {
   const p = store.data.profile!
   const [edit, setEdit] = useState(false)
   const [all, setAll] = useState(false)
+  // 每日達成列表預設收合，記住使用者上次的選擇
+  const [open, setOpenRaw] = useState(() => { try { return localStorage.getItem('plan-rows-open') === '1' } catch { return false } })
+  const setOpen = (v: boolean) => { setOpenRaw(v); try { localStorage.setItem('plan-rows-open', v ? '1' : '0') } catch { /* 無法儲存也沒關係 */ } }
   const plan = p.plan
   if (!plan) {
     return (
@@ -67,21 +70,29 @@ export default function PlanCard({ store }: { store: Store }) {
 
       {s.rows.length > 0 && (
         <>
-          <h3 className="sec plan-sub">每日達成</h3>
-          <div className="plan-rows">
-            <div className="plan-row head"><span>日期</span><span>計劃</span><span>實際</span><span>差距</span><span>達成率</span></div>
-            {rows.map((r) => (
-              <div className="plan-row" key={r.date}>
-                <span>{+r.date.slice(5, 7)}/{+r.date.slice(8)}</span>
-                <span>{r.plan.toFixed(1)}</span>
-                <span>{r.kg.toFixed(1)}</span>
-                <span className={r.diff <= 0 ? 'ok' : 'bad'}>{Math.abs(r.diff) < 0.05 ? '0.0' : `${r.diff > 0 ? '+' : '−'}${Math.abs(r.diff).toFixed(1)}`}</span>
-                <span className={'lv-chip ' + rateLevel(r.rate)}>{r.rate != null ? `${r.rate}%` : '起點'}</span>
-              </div>
-            ))}
-          </div>
-          {s.rows.length > 5 && <button className="link-add" onClick={() => setAll(!all)}>{all ? '收起' : `看全部 ${s.rows.length} 筆`}<Icon name="chevronDown" size={16} /></button>}
-          <p className="note">達成率 = 實際已減的重量 ÷ 計劃到那天該減的重量。100% 以上代表比計劃超前；體重每天自然會有 0.5–1 kg 的起伏，看趨勢就好。</p>
+          <button className={'plan-toggle' + (open ? ' open' : '')} onClick={() => setOpen(!open)} aria-expanded={open}>
+            <span className="sec">每日達成</span>
+            <span className="muted small">{s.rows.length} 筆{!open && s.rows[0]?.rate != null ? `・最新 ${s.rows[0].rate}%` : ''}</span>
+            <Icon name="chevronDown" size={18} />
+          </button>
+          {open && (
+            <div className="plan-rows-wrap">
+            <div className="plan-rows">
+              <div className="plan-row head"><span>日期</span><span>計劃</span><span>實際</span><span>差距</span><span>達成率</span></div>
+              {rows.map((r) => (
+                <div className="plan-row" key={r.date}>
+                  <span>{+r.date.slice(5, 7)}/{+r.date.slice(8)}</span>
+                  <span>{r.plan.toFixed(1)}</span>
+                  <span>{r.kg.toFixed(1)}</span>
+                  <span className={r.diff <= 0 ? 'ok' : 'bad'}>{Math.abs(r.diff) < 0.05 ? '0.0' : `${r.diff > 0 ? '+' : '−'}${Math.abs(r.diff).toFixed(1)}`}</span>
+                  <span className={'lv-chip ' + rateLevel(r.rate)}>{r.rate != null ? `${r.rate}%` : '起點'}</span>
+                </div>
+              ))}
+            </div>
+            {s.rows.length > 5 && <button className="link-add" onClick={() => setAll(!all)}>{all ? '收起' : `看全部 ${s.rows.length} 筆`}<Icon name="chevronDown" size={16} /></button>}
+            <p className="note">達成率 = 實際已減的重量 ÷ 計劃到那天該減的重量。100% 以上代表比計劃超前；體重每天自然會有 0.5–1 kg 的起伏，看趨勢就好。</p>
+            </div>
+          )}
         </>
       )}
       {edit && <PlanSheet store={store} onClose={() => setEdit(false)} />}

@@ -817,7 +817,12 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .plan-need { display: flex; flex-direction: column; gap: 2px; margin: 12px 0 4px; font-size: 13.5px; line-height: 1.6; }
 .plan-need b { font-family: var(--serif); font-size: 17px; font-weight: 600; color: var(--accent-2); }
 .plan-prog { margin: 10px 0 4px; display: flex; flex-direction: column; gap: 5px; }
-.plan-sub { margin-top: 16px; }
+.plan-toggle { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 14px; padding: 10px 0 4px; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.plan-toggle .sec { margin: 0; }
+.plan-toggle .small { margin-left: auto; }
+.plan-toggle svg { transition: transform .2s; color: var(--muted); }
+.plan-toggle.open svg { transform: rotate(180deg); }
+.plan-rows-wrap { animation: fadeIn .2s ease-out; }
 .plan-rows { font-size: 13px; font-variant-numeric: tabular-nums; }
 .plan-row { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr 1.2fr; align-items: center; gap: 4px; padding: 7px 0; border-top: 1px solid var(--line); }
 .plan-row.head { color: var(--muted); font-size: 11.5px; border-top: 0; padding-top: 0; }
@@ -825,3 +830,4 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .plan-row .lv-chip { margin: 0; justify-self: end; text-align: center; }
 .plan-quick { gap: 6px; margin: 4px 0 10px; flex-wrap: wrap; }
 .tip-plan { width: 12px !important; height: 0 !important; border-radius: 0 !important; border-top: 2px dashed var(--muted); background: none !important; display: inline-block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
