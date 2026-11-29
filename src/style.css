@@ -440,12 +440,13 @@ main > *, .block, .tiles > *, .duo > div, .trio > div, .stat-row > div { min-wid
 
 /* 紙雕花朵（飲食頁與花園共用） */
 .plant-stage .mound { position: absolute; left: 12%; right: 12%; bottom: 6px; height: 16px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--soil) 55%, transparent), transparent); }
-.pot-flower { position: absolute; inset: 0 0 12px; display: grid; align-items: end; justify-items: center; transform-origin: 50% 100%; animation: sway 5s ease-in-out infinite; }
+.pot-flower { position: absolute; inset: 0 0 12px; display: grid; align-items: end; justify-items: center; transform-origin: 50% 100%; }
 .pot-flower > * { grid-area: 1 / 1; }
-.pot-flower.bounce { animation: hop .55s cubic-bezier(.3, 1.6, .5, 1), sway 5s ease-in-out .55s infinite; }
-.pot-flower.droop { animation: none; transform: rotate(-6deg); }
+.pot-flower.bounce { animation: hop .55s cubic-bezier(.3, 1.6, .5, 1); }
 .pot-flower.droop .sprite { filter: saturate(.55) brightness(.97) drop-shadow(0 3px 3px var(--shadow)); }
-.sprite { display: block; max-width: none; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 3px 3px rgba(110, 80, 50, .18)); }
+.sprite { display: block; position: relative; flex: none; user-select: none; filter: drop-shadow(0 3px 3px rgba(110, 80, 50, .18)); }
+.sprite > img { position: absolute; left: 0; top: 0; display: block; max-width: none; width: 100%; height: 100%; -webkit-user-drag: none; }
+/* 只有植物搖曳，土不動 */
 .sprite.entering { animation: growIn .85s cubic-bezier(.3, 1.5, .5, 1) both; transform-origin: 50% 100%; }
 .sprite.leaving { animation: growOut .6s ease-out forwards; transform-origin: 50% 100%; }
 .empty-soil { font-size: 12px; color: var(--muted); padding-bottom: 6px; }
@@ -565,7 +566,7 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .dex .lock img { filter: grayscale(1) brightness(1.2) contrast(.35); opacity: .55; }
 .dex .lock span { color: var(--gp-muted); }
 @media (prefers-reduced-motion: reduce) {
-  .pot-flower, .pot-flower.bounce, .sprite.entering, .bloom-portrait, .fx-stamp .stamp { animation: none; }
+  .pot-flower, .pot-flower.bounce, .sprite-plant.sway, .sprite.entering, .bloom-portrait, .fx-stamp .stamp { animation: none; }
   .sprite.leaving { display: none; }
   .sparkles, .fx-leaves { display: none; }
 }
@@ -724,9 +725,10 @@ body:has(.garden-app) { background: var(--gp-bg); }
 
 /* 今日花朵：永遠輕輕搖曳、保持正中；口渴時只變淡，不再往左歪 */
 @keyframes flowerSway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
-.pot-flower { left: 0; right: 0; justify-items: center; transform-origin: 50% 100%; animation: flowerSway 3.6s ease-in-out infinite; }
-.pot-flower.bounce { animation: hop .55s cubic-bezier(.3, 1.6, .5, 1), flowerSway 3.6s ease-in-out .55s infinite; }
-.pot-flower.droop { transform: none; animation: flowerSway 5.5s ease-in-out infinite; }
+.pot-flower { left: 0; right: 0; justify-items: center; transform-origin: 50% 100%; }
+/* 只有植物搖曳（支點在莖插進土的位置），土不動 */
+.pot-flower .sprite-plant.sway, .day-flower .sprite-plant.sway { animation: flowerSway 3.6s ease-in-out infinite; }
+.pot-flower.droop .sprite-plant.sway { transform: none; animation: flowerSway 5.5s ease-in-out infinite; }
 .pot-flower .sprite { margin: 0 auto; }
 
 /* 自然花圃：每株各自搖曳（帶自己的角度），後排花苞小一點、淡一點，花叢底下有柔和陰影 */

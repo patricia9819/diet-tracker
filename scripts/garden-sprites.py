@@ -5,6 +5,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 D = sys.argv[1].rstrip('/') + '/'
+S = 4  # 花圖是原圖的幾倍（slice-flowers-ai.py 的 OUTSCALE）
 man = json.load(open(D + 'manifest.json'))
 for fl in man['flowers']:
     gs = []
@@ -21,23 +22,23 @@ for fl in man['flowers']:
             row = a[y] > 0.5
             if row.sum() and soil[y].sum() > 0.3 * row.sum():
                 cut = y; break
-        cut = min(H, cut + 3)
+        cut = min(H, cut + 3 * S // 2)
         rgb, a = rgb[:cut], a[:cut]
         sat, lum, r, g, b = sat[:cut], lum[:cut], r[:cut], g[:cut], b[:cut]
         # 2) 外圍米色紙邊：靠近邊緣、偏暖、亮、低飽和的像素拿掉
         solid = a > 0.5
-        edge = solid & ~ndimage.binary_erosion(solid, iterations=5)
+        edge = solid & ~ndimage.binary_erosion(solid, iterations=5 * S // 2)
         cream = edge & (lum > 185) & (sat > 0.06) & (sat < 0.36) & (r >= g) & (g >= b - 4) & ((r - g) < 30)
         a = np.where(cream, 0, a)
-        m = ndimage.binary_opening(a > 0.5, iterations=1)
-        a = np.minimum(a, ndimage.gaussian_filter(m.astype(float), 0.8) * 1.3)
+        m = ndimage.binary_opening(a > 0.5, iterations=S // 2)
+        a = np.minimum(a, ndimage.gaussian_filter(m.astype(float), 0.4 * S) * 1.3)
         # 3) 底部 10% 淡出，莖像是從土裡長出來
         h = a.shape[0]; fade = max(4, int(h * 0.1))
         a[h - fade:] *= np.linspace(1, 0.15, fade)[:, None]
         out = Image.fromarray(np.dstack([rgb, np.clip(a, 0, 1) * 255]).astype(np.uint8), 'RGBA')
         bb = out.getbbox(); out = out.crop((0, 0, out.width, bb[3])) if bb else out
         out.save(f"{D}{fl['id']}-g{st}.webp", quality=90, method=4)
-        gs.append([out.width // 2, out.height // 2])
+        gs.append([out.width // S, out.height // S])
     fl['gsizes'] = gs
 json.dump(man, open(D + 'manifest.json', 'w'), ensure_ascii=False)
 print('ok')

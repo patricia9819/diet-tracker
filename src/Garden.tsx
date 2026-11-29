@@ -222,7 +222,7 @@ function WeekReview({ store }: { store: Store }) {
     <section className="g-card layered">
       <h2 className="g-sec">本週回顧<em>{fmtDate(days[0]).replace(/（.）/, '')} – {fmtDate(today).replace(/（.）/, '')}</em></h2>
       <div className="bouquet">
-        {blooms.length ? blooms.map((d) => { const f = flowerOf(dayFlower(data, d)); return f ? <FlowerSprite key={d} f={f} stage={4} scale={0.62} /> : null })
+        {blooms.length ? blooms.map((d) => { const f = flowerOf(dayFlower(data, d)); return f ? <FlowerSprite key={d} f={f} stage={4} scale={0.62} soil={false} /> : null })
           : <p className="g-hint">這週還沒有開花，喝水達標就會開出第一朵。</p>}
       </div>
       <div className="week">

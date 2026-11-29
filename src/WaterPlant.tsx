@@ -29,11 +29,24 @@ function message(water: number, goal: number, isToday: boolean, name?: string) {
   return '進度很穩，繼續保持。'
 }
 
-/** 一株紙雕花：依原圖比例縮放，種子稍微放大方便看見 */
-export function FlowerSprite({ f, stage, scale = 1, className = '' }: { f: Flower; stage: number; scale?: number; className?: string }) {
+/** 一株紙雕花：依原圖比例縮放，種子稍微放大方便看見。
+ *  花苗以後拆成兩層：土（不動）＋植物（以莖插進土裡的位置為支點搖曳） */
+export function FlowerSprite({ f, stage, scale = 1, className = '', soil = true }: { f: Flower; stage: number; scale?: number; className?: string; soil?: boolean }) {
   const [w, h] = f.sizes[stage]
   const k = scale * (stage === 0 ? 1.4 : 1)
-  return <img className={'sprite ' + className} src={flowerSrc(f.id, stage)} width={Math.round(w * k)} height={Math.round(h * k)} alt={`${f.name}・${STAGES[stage]}`} draggable={false} />
+  const W = Math.round(w * k), H = Math.round(h * k)
+  const pivot = f.pivot?.[stage] ?? 0
+  const alt = `${f.name}・${STAGES[stage]}`
+  return (
+    <span className={'sprite ' + className} style={{ width: W, height: H }} role="img" aria-label={alt}>
+      {soil && pivot > 0 && (stage < 4
+        ? <img className="sprite-soil" src={flowerSrc(f.id, `${stage}s`)} width={W} height={H} alt="" draggable={false} />
+        : f.soil4 && <img className="sprite-soil" src={flowerSrc(f.id, '3s')} alt="" draggable={false}
+            style={{ left: `${f.soil4[0]}%`, top: `${f.soil4[1]}%`, width: `${f.soil4[2]}%`, height: `${f.soil4[3]}%` }} />)}
+      <img className={stage > 0 ? 'sprite-plant sway' : 'sprite-plant'} src={flowerSrc(f.id, stage)} width={W} height={H} alt="" draggable={false}
+        style={{ transformOrigin: `50% ${Math.round((1 - pivot) * 1000) / 10}%` }} />
+    </span>
+  )
 }
 
 export default function WaterPlant({ store, date, variant = 'food', onOpen }: { store: Store; date: string; variant?: 'food' | 'garden'; onOpen?: () => void }) {
