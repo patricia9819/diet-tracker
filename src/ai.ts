@@ -169,3 +169,23 @@ export async function getAdvice(dietInfo: string, report: string): Promise<Advic
   }).filter((t) => t.text)
   return { title: s(o.title) || '今天的飲食建議', summary: s(o.summary), tips, detail: s(o.detail) }
 }
+
+export interface ScaleRead { date: string; time: string; kg: number; bodyFat: number; muscle: number; muscleScore: number | null; visceral: number; bone: number; water: number; bmr: number; bodyAge: number }
+
+/** 讀體重計／體脂計 App 的截圖 */
+export async function readScale(photo: Blob, today: string): Promise<ScaleRead> {
+  const prompt = [
+    '附上的圖片是體重計或體脂計 App（例如 OMRON、TANITA、小米、Garmin、Withings）的量測結果截圖。',
+    `今天是 ${today}。請讀出量測的日期與時間，以及畫面上的各項數值（大字的那個數值，不是旁邊的增減變化量）。`,
+    '日期只寫月日時，年份用最接近今天、且不晚於今天的那一年。看不到的項目填 0（肌肉量判定指數看不到時填 null）。',
+    '只回覆一個 JSON 物件：',
+    '{"date":"2026-11-29","time":"09:10","kg":60.7,"bodyFat":33.7,"muscle":37.9,"muscleScore":0,"visceral":6,"bone":2.4,"water":47.8,"bmr":1198,"bodyAge":47}',
+    'kg 體重；bodyFat 體脂肪率 %；muscle 肌肉量 kg；muscleScore 肌肉量判定指數；visceral 內臟脂肪等級；bone 推定骨量 kg；water 體水分率 %；bmr 基礎代謝量 kcal；bodyAge 體內年齡。'
+  ].join('\n')
+  const o = (await (await need()).json<Record<string, unknown>>(prompt, { images: photo })) ?? {}
+  const num = (v: unknown) => { const x = Number(v); return isFinite(x) && x > 0 ? Math.round(x * 100) / 100 : 0 }
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(s(o.date)) && s(o.date) <= today ? s(o.date) : today
+  const ms = o.muscleScore === null || o.muscleScore === undefined ? null : Number(o.muscleScore)
+  return { date, time: s(o.time), kg: num(o.kg), bodyFat: num(o.bodyFat), muscle: num(o.muscle), muscleScore: ms !== null && isFinite(ms) ? ms : null,
+    visceral: num(o.visceral), bone: num(o.bone), water: num(o.water), bmr: Math.round(num(o.bmr)), bodyAge: Math.round(num(o.bodyAge)) }
+}

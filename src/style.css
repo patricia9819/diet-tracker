@@ -740,3 +740,13 @@ body:has(.garden-app) { background: var(--gp-bg); }
   background: radial-gradient(closest-side, rgba(70, 45, 25, .32), rgba(70, 45, 25, .12) 60%, transparent); }
 .scene-wrap .today-tag { font-size: 9px; padding: 0 6px; opacity: .85; }
 @media (prefers-reduced-motion: reduce) { .scene-wrap .plant img { animation: none; transform: rotate(var(--r, 0deg)); } }
+
+/* 身體組成 */
+.comp { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.comp-cell { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.comp-cell small { font-size: 12px; color: var(--muted); }
+.comp-cell b { font-family: var(--serif); font-size: 21px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.comp-cell b span { font-family: var(--sans); font-size: 12px; color: var(--muted); margin-left: 3px; font-weight: 400; }
+.comp-d { font-style: normal; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.comp-d.good { color: var(--accent-2); } .comp-d.bad { color: var(--bad); }
+.block-btn { width: 100%; margin-bottom: 6px; }

@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { BODY_FIELDS, type WeightEntry as WeightEntryT } from './types'
+import { friendlyError, readScale } from './ai'
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { useStore } from './store'
 import { addDays, bmi, bmiLabel, fmtDate, r1, sortedWeights, todayISO, withMovingAvg } from './util'
@@ -99,6 +101,8 @@ export default function WeightView({ store }: { store: Store }) {
         </section>
       )}
 
+      <BodyComp ws={ws} />
+
       <section className="block">
         <div className="sec-row"><h2 className="sec">達成進度</h2><span className="pct">{Math.round(progress * 100)}%</span></div>
         <Bar value={progress} max={1} />
@@ -112,7 +116,7 @@ export default function WeightView({ store }: { store: Store }) {
           {[...ws].reverse().slice(0, showAll ? undefined : 7).map((e) => (
             <div className="item" key={e.date}>
               <span className="grow">{fmtDate(e.date)}</span>
-              <span className="num">{e.kg} kg{e.bodyFat != null && <small className="muted">・{e.bodyFat}%</small>}</span>
+              <span className="num">{e.kg} kg{e.bodyFat != null && <small className="muted">・{e.bodyFat}%</small>}{e.muscle != null && <small className="muted">・肌肉 {e.muscle}</small>}</span>
               <button className="icon-btn sm" onClick={() => remove(e.date)} aria-label={`刪除 ${fmtDate(e.date)}`}><Icon name="close" size={16} /></button>
             </div>
           ))}
@@ -126,28 +130,103 @@ export default function WeightView({ store }: { store: Store }) {
   )
 }
 
+type Draft = Record<'kg' | 'bodyFat' | 'muscle' | 'muscleScore' | 'visceral' | 'bone' | 'water' | 'bmr' | 'bodyAge', string>
+const emptyDraft = (): Draft => ({ kg: '', bodyFat: '', muscle: '', muscleScore: '', visceral: '', bone: '', water: '', bmr: '', bodyAge: '' })
+
 function WeightEntry({ store, onClose }: { store: Store; onClose: () => void }) {
   const last = sortedWeights(store.data.weights).pop()
+  const fileRef = useRef<HTMLInputElement>(null)
   const [date, setDate] = useState(todayISO())
-  const [kg, setKg] = useState('')
-  const [bf, setBf] = useState('')
+  const [time, setTime] = useState('')
+  const [f, setF] = useState<Draft>(emptyDraft())
+  const [more, setMore] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [read, setRead] = useState(false)
+
+  const fromShot = async (file: File) => {
+    setBusy(true); setErr('')
+    try {
+      const r = await readScale(file, todayISO())
+      if (!r.kg) throw new Error('截圖裡沒有讀到體重，請換一張清楚的截圖。')
+      setDate(r.date); setTime(r.time)
+      const v = (x: number | null) => (x === null || (!x && x !== 0) ? '' : String(x))
+      setF({ kg: v(r.kg), bodyFat: r.bodyFat ? v(r.bodyFat) : '', muscle: r.muscle ? v(r.muscle) : '', muscleScore: v(r.muscleScore), visceral: r.visceral ? v(r.visceral) : '',
+        bone: r.bone ? v(r.bone) : '', water: r.water ? v(r.water) : '', bmr: r.bmr ? v(r.bmr) : '', bodyAge: r.bodyAge ? v(r.bodyAge) : '' })
+      setMore(true); setRead(true)
+    } catch (e) { setErr(friendlyError(e)) }
+    setBusy(false)
+  }
+
   const save = () => {
-    const v = parseFloat(kg)
+    const v = parseFloat(f.kg)
     if (!isFinite(v) || v < 20 || v > 400) return toast('請輸入正確的體重')
-    const b = parseFloat(bf)
-    store.update((d) => ({ ...d, weights: [...d.weights.filter((w) => w.date !== date), { date, kg: v, ...(isFinite(b) ? { bodyFat: b } : {}) }] }))
+    const entry: WeightEntryT = { date, kg: v }
+    for (const x of BODY_FIELDS) {
+      if (x.k === 'kg') continue
+      const n = parseFloat(f[x.k])
+      if (isFinite(n) && f[x.k] !== '') (entry as unknown as Record<string, number>)[x.k] = n
+    }
+    if (time) entry.time = time
+    store.update((d) => ({ ...d, weights: [...d.weights.filter((w) => w.date !== date), entry] }))
     toast(`已記錄 ${v} kg`)
     onClose()
   }
+  const field = (k: keyof Draft) => {
+    const x = BODY_FIELDS.find((b) => b.k === k)!
+    const ph = last && (last as unknown as Record<string, number | undefined>)[k]
+    return <label className="field" key={k}>{x.label}{x.unit ? `（${x.unit}）` : ''}<input inputMode="decimal" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} placeholder={ph != null ? String(ph) : ''} /></label>
+  }
   return (
     <Sheet title="記錄體重" onClose={onClose}>
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; if (x) fromShot(x) }} />
+      <button className="btn-soft block-btn" onClick={() => fileRef.current?.click()} disabled={busy}>
+        <Icon name="image" size={18} />{busy ? 'Claude 讀取中，約 10–30 秒…' : '匯入體脂計截圖'}
+      </button>
+      {err && <div className="alert">{err}</div>}
+      {read && <p className="note">已從截圖讀出下面的數值，請確認後按儲存。</p>}
       <div className="grid2">
         <label className="field">日期<input type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} /></label>
-        <label className="field">體重 (kg)<input inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} placeholder={last ? String(last.kg) : ''} autoFocus /></label>
-        <label className="field">體脂 %（選填）<input inputMode="decimal" value={bf} onChange={(e) => setBf(e.target.value)} placeholder={last?.bodyFat ? String(last.bodyFat) : ''} /></label>
+        {field('kg')}
+        {field('bodyFat')}
+        {field('muscle')}
       </div>
+      {more ? (
+        <div className="grid2">
+          {field('visceral')}{field('water')}{field('bmr')}{field('bodyAge')}{field('bone')}{field('muscleScore')}
+        </div>
+      ) : <button className="link-add" onClick={() => setMore(true)}>填寫更多身體數據<Icon name="chevronDown" size={16} /></button>}
       <p className="note">建議每天早上起床、如廁後、吃早餐前量，比較準。</p>
       <button className="btn-dark" onClick={save}>儲存</button>
     </Sheet>
+  )
+}
+
+/** 身體組成：最近一次的各項數據，與上一次有該項數據的紀錄比較 */
+function BodyComp({ ws }: { ws: WeightEntryT[] }) {
+  const rows = BODY_FIELDS.filter((x) => x.k !== 'kg').map((x) => {
+    const has = ws.filter((w) => (w as unknown as Record<string, number | undefined>)[x.k] != null)
+    const cur = has[has.length - 1], prev = has[has.length - 2]
+    const get = (w?: WeightEntryT) => (w ? (w as unknown as Record<string, number>)[x.k] : undefined)
+    return { ...x, v: get(cur), d: cur && prev ? Math.round((get(cur)! - get(prev)!) * 100) / 100 : null, date: cur?.date }
+  }).filter((r) => r.v != null)
+  if (!rows.length) return null
+  const latest = rows.map((r) => r.date!).sort().pop()!
+  return (
+    <section className="block">
+      <div className="sec-row"><h2 className="sec">身體組成</h2><span className="muted small">{fmtDate(latest)}</span></div>
+      <div className="comp">
+        {rows.map((r) => {
+          const tone = r.d === null || r.d === 0 || r.good === 'none' ? '' : (r.d < 0) === (r.good === 'down') ? ' good' : ' bad'
+          return (
+            <div key={r.k} className="comp-cell">
+              <small>{r.label}</small>
+              <b>{r.v}<span>{r.unit}</span></b>
+              {r.d !== null && r.d !== 0 && <em className={'comp-d' + tone}>{r.d > 0 ? '▲' : '▼'} {Math.abs(r.d)}</em>}
+            </div>
+          )
+        })}
+      </div>
+    </section>
   )
 }
