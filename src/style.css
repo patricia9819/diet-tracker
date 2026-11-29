@@ -859,3 +859,9 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .sun-img.jig1 { animation: sunSpin 60s linear infinite, orbJig1 .7s ease-out; }
 .moon-img.jig1 { animation: moonFloat 6s ease-in-out infinite, orbJig1 .7s ease-out; }
 @media (prefers-reduced-motion: reduce) { .prop, .lamp-flash { animation: none !important; } }
+
+/* 體態頁：前後紀錄切換 */
+.rec-swipe { touch-action: pan-y; }
+.rec-nav { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.rec-nav button { border: 0; background: none; color: var(--text); padding: 6px; border-radius: 50%; display: inline-flex; cursor: pointer; }
+.rec-nav button:disabled { opacity: .25; cursor: default; }

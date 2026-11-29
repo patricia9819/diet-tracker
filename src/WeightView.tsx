@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BODY_FIELDS, type WeightEntry as WeightEntryT } from './types'
 import { assess, type Assessment, type Check } from './health'
 import { goalRate, planKg } from './plan'
@@ -55,6 +55,33 @@ export default function WeightView({ store }: { store: Store }) {
   const last = ws[ws.length - 1]
   const prev = ws[ws.length - 2]
   const delta = last && prev ? r1(last.kg - prev.kg) : null
+
+  // 身體狀況評估與身體組成：可以左右滑動看前後幾次的紀錄
+  const recDates = ws.map((e) => e.date)
+  const [recSel, setRecSel] = useState<string | null>(null)
+  useEffect(() => setRecSel(null), [ws.length]) // 新增紀錄後回到最新一次
+  const recDate = recSel && recDates.includes(recSel) ? recSel : recDates[recDates.length - 1]
+  const recIdx = recDates.indexOf(recDate)
+  const recEntry = ws[recIdx]
+  const wsUpTo = ws.slice(0, recIdx + 1)
+  const recRef = useRef<HTMLDivElement>(null)
+  const goRec = (n: number) => {
+    const i = recIdx + n
+    if (i < 0 || i >= recDates.length) { recRef.current?.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${n > 0 ? -12 : 12}px)` }, { transform: 'translateX(0)' }], { duration: 260, easing: 'ease-out' }); return }
+    setRecSel(recDates[i])
+    recRef.current?.animate([{ transform: `translateX(${n > 0 ? 32 : -32}px)`, opacity: 0.25 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 240, easing: 'ease-out' })
+  }
+  const nav: RecNav = { date: recDate, prev: recIdx > 0 ? () => goRec(-1) : undefined, next: recIdx < recDates.length - 1 ? () => goRec(1) : undefined }
+  const recTouch = useRef<{ x: number; y: number } | null>(null)
+  const recSwipe = {
+    onTouchStart: (e: React.TouchEvent) => { recTouch.current = (e.target as Element).closest('.sheet-bg, button') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY } },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const t = recTouch.current; recTouch.current = null
+      if (!t) return
+      const dx = e.changedTouches[0].clientX - t.x, dy = e.changedTouches[0].clientY - t.y
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) goRec(dx < 0 ? 1 : -1)
+    },
+  }
 
   const from = range ? addDays(todayISO(), -range) : ''
   const plan = p.plan
@@ -130,9 +157,13 @@ export default function WeightView({ store }: { store: Store }) {
         </section>
       )}
 
-      <HealthCard a={assess(p, ws)} t={last ? targets(p, last.kg, data.weights) : null} />
+      {recDate && (
+        <div className="rec-swipe" ref={recRef} {...recSwipe}>
+          <HealthCard a={assess(p, wsUpTo)} t={recEntry ? targets(p, recEntry.kg, wsUpTo) : null} nav={nav} />
+          <BodyComp ws={wsUpTo} date={recDate} nav={nav} />
+        </div>
+      )}
 
-      <BodyComp ws={ws} />
 
       <section className="block">
         <div className="sec-row"><h2 className="sec">達成進度</h2><span className="pct">{Math.round(progress * 100)}%</span></div>
@@ -238,39 +269,54 @@ function WeightEntry({ store, onClose }: { store: Store; onClose: () => void }) 
 }
 
 /** 身體組成：最近一次的各項數據，與上一次有該項數據的紀錄比較 */
-function BodyComp({ ws }: { ws: WeightEntryT[] }) {
-  const rows = BODY_FIELDS.filter((x) => x.k !== 'kg').map((x) => {
-    const has = ws.filter((w) => (w as unknown as Record<string, number | undefined>)[x.k] != null)
-    const cur = has[has.length - 1], prev = has[has.length - 2]
-    const get = (w?: WeightEntryT) => (w ? (w as unknown as Record<string, number>)[x.k] : undefined)
-    return { ...x, v: get(cur), d: cur && prev ? Math.round((get(cur)! - get(prev)!) * 100) / 100 : null, date: cur?.date }
-  }).filter((r) => r.v != null)
-  if (!rows.length) return null
-  const latest = rows.map((r) => r.date!).sort().pop()!
+type RecNav = { date: string; prev?: () => void; next?: () => void }
+
+/** 前後紀錄切換：‹ 日期 › */
+function RecNavBar({ nav }: { nav: RecNav }) {
+  return (
+    <span className="rec-nav">
+      <button onClick={nav.prev} disabled={!nav.prev} aria-label="前一次紀錄"><Icon name="chevronLeft" size={16} /></button>
+      <span>{fmtDate(nav.date)}</span>
+      <button onClick={nav.next} disabled={!nav.next} aria-label="下一次紀錄"><Icon name="chevron" size={16} /></button>
+    </span>
+  )
+}
+
+/** 身體組成：選定那天量到的數據，與上一次有該項數據的紀錄比較 */
+function BodyComp({ ws, date, nav }: { ws: WeightEntryT[]; date: string; nav: RecNav }) {
+  const cur = ws.find((w) => w.date === date)
+  const get = (w: WeightEntryT | undefined, k: string) => (w ? (w as unknown as Record<string, number | undefined>)[k] : undefined)
+  const rows = BODY_FIELDS.filter((x) => x.k !== 'kg' && get(cur, x.k) != null).map((x) => {
+    const before = ws.filter((w) => w.date < date && get(w, x.k) != null)
+    const prev = before[before.length - 1]
+    const v = get(cur, x.k)!
+    return { ...x, v, d: prev ? Math.round((v - get(prev, x.k)!) * 100) / 100 : null }
+  })
+  if (!ws.some((w) => BODY_FIELDS.some((x) => x.k !== 'kg' && get(w, x.k) != null))) return null
   return (
     <section className="block">
-      <div className="sec-row"><h2 className="sec">身體組成</h2><span className="muted small">{fmtDate(latest)}</span></div>
-      <div className="comp">
-        {rows.map((r) => {
-          return (
+      <div className="sec-row"><h2 className="sec">身體組成</h2><RecNavBar nav={nav} /></div>
+      {rows.length ? (
+        <div className="comp">
+          {rows.map((r) => (
             <div key={r.k} className="comp-cell">
               <small>{r.label}</small>
               <b>{r.v}<span>{r.unit}</span>{r.d !== null && r.d !== 0 && <em className={'comp-d ' + (r.d > 0 ? 'up' : 'down')}>{r.d > 0 ? '▲' : '▼'}{Math.abs(r.d)}</em>}</b>
             </div>
-          )
-        })}
-      </div>
+          ))}
+        </div>
+      ) : <p className="muted small">這天只記錄了體重 {cur?.kg} kg，沒有其他身體數據。</p>}
     </section>
   )
 }
 
 /** 身體狀況評估：依國健署等公開標準分級 */
-function HealthCard({ a, t }: { a: Assessment | null; t: Targets | null }) {
+function HealthCard({ a, t, nav }: { a: Assessment | null; t: Targets | null; nav: RecNav }) {
   const [open, setOpen] = useState(false)
   if (!a) return null
   return (
     <section className="block">
-      <div className="sec-row"><h2 className="sec">身體狀況評估</h2><span className="muted small">{fmtDate(a.date)}</span></div>
+      <div className="sec-row"><h2 className="sec">身體狀況評估</h2><RecNavBar nav={nav} /></div>
       <div className={'verdict lv-' + a.level}>
         <b>{a.verdict}</b>
         <p>{a.advice}</p>
