@@ -4,6 +4,7 @@ import type { AppData } from './types'
 import { collection, dayFlower, flowerOf, flowerSrc, STAGES, stageOf, type Flower } from './garden'
 import { fmtDate, todayISO } from './util'
 import layout from '../public/garden/spots.json'
+import propsMeta from '../public/garden/props.json'
 
 type Store = ReturnType<typeof useStore>
 
@@ -59,6 +60,13 @@ function lightAt(m: number) {
 }
 const phaseName = (m: number) => (m < 300 ? '深夜' : m < 420 ? '清晨' : m < 660 ? '早上' : m < 810 ? '中午' : m < 1020 ? '午後' : m < 1110 ? '黃昏' : m < 1260 ? '晚上' : '深夜')
 
+/** 點一下會動的物件（座標是背景圖 1536×1024 的像素） */
+type Fx = 'tree' | 'vinesL' | 'vinesR' | 'sun' | 'moon' | 'lampL' | 'lampR' | 'door' | 'bushA' | 'bushB' | 'bushD' | 'bushE'
+const inEllipse = (x: number, y: number, cx: number, cy: number, rx: number, ry: number) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1
+const inRect = (x: number, y: number, l: number, t: number, r: number, b: number) => x >= l && x <= r && y >= t && y <= b
+const PROPS = propsMeta.props as Record<string, { x: number; y: number; w: number; h: number; ax: number }>
+const BUSHES = ['bushA', 'bushB', 'bushD', 'bushE'] as const
+
 /** 開花後會長到溫室藤蔓上的花：紫藤花 f05、玫瑰 f04、白玫瑰 f21 */
 const VINE_FLOWERS = new Set(['f05', 'f04', 'f21'])
 
@@ -88,6 +96,39 @@ export default function GardenScene({ store }: { store: Store }) {
   const [poke, setPoke] = useState<{ key: string; n: number } | null>(null)
   const n = useRef(0)
   const tap = (key: string) => setPoke({ key, n: ++n.current })
+
+  // 點花園裡的物件：輕輕震動一下（每個物件各自記次數，用 key 重播動畫）
+  const [fx, setFx] = useState<Partial<Record<Fx, number>>>({})
+  const sceneRef = useRef<HTMLDivElement>(null)
+  const jig = (k: Fx) => {
+    setFx((o) => ({ ...o, [k]: (o[k] ?? 0) + 1 }))
+    try { navigator.vibrate?.(12) } catch { /* 不支援震動也沒關係 */ }
+  }
+  const fxKey = (k: Fx) => `${k}-${fx[k] ?? 0}`
+  // 換成另一組相同的動畫名稱，就能重播動畫又不用重建元素（藤蔓不會重新淡入）
+  const fxCls = (k: Fx) => (fx[k] ? ` jig${fx[k]! % 2}` : '')
+  const onSceneTap = (e: React.MouseEvent) => {
+    if ((e.target as Element).closest('.plant, button')) return
+    const r = sceneRef.current!.getBoundingClientRect()
+    const x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H
+    const hit = (): Fx | null => {
+      if (sun && inEllipse(x, y, sun.x, sun.y, 85, 85)) return 'sun'
+      if (moon && light.stars > 0.2 && inEllipse(x, y, moon.x, moon.y, 75, 75)) return 'moon'
+      if (inRect(x, y, 276, 212, 366, 350)) return 'lampL'
+      if (inRect(x, y, 1392, 326, 1462, 426)) return 'lampR'
+      if (inRect(x, y, 962, 295, 1056, 592)) return 'door'
+      if (inRect(x, y, 480, 170, 760, 480)) return 'vinesL'
+      if (inRect(x, y, 1020, 150, 1300, 520)) return 'vinesR'
+      if (inEllipse(x, y, 449, 456, 82, 62)) return 'bushA'
+      if (inEllipse(x, y, 682, 542, 82, 50)) return 'bushB'
+      if (inEllipse(x, y, 55, 690, 58, 108)) return 'bushD'
+      if (inEllipse(x, y, 1440, 610, 86, 66)) return 'bushE'
+      if ((y < 250 && x < 820) || (x < 150 && y < 560)) return 'tree'
+      return null
+    }
+    const k = hit()
+    if (k) jig(k)
+  }
 
   // 手機上場景比螢幕寬：一開始捲到中間（溫室和步道），可以左右滑動看整座花園
   const scroller = useRef<HTMLDivElement>(null)
@@ -138,18 +179,38 @@ export default function GardenScene({ store }: { store: Store }) {
   return (
     <div className="scene-wrap">
       <div className="scene-scroll" ref={scroller} onScroll={() => { if (ready.current && hint) setHint(false) }}>
-        <div className={'scene' + (night ? ' night' : '')} style={{ backgroundImage: `url(${BACKDROP_LQIP})` }} role="img" aria-label={`我的花園，${phaseName(m)}，種了 ${planted.length} 叢花`}>
+        <div ref={sceneRef} onClick={onSceneTap} className={'scene' + (night ? ' night' : '')} style={{ backgroundImage: `url(${BACKDROP_LQIP})` }} role="img" aria-label={`我的花園，${phaseName(m)}，種了 ${planted.length} 叢花`}>
           <img className={'scene-bg backdrop' + (bgReady ? ' ready' : '')} src="garden/backdrop.webp" alt="" draggable={false} fetchPriority="high"
             ref={(el) => { if (el?.complete && el.naturalWidth && !bgReady) setBgReady(true) }} onLoad={() => setBgReady(true)} />
           {light.stars > 0 && <img className="scene-bg night-sky" src="garden/night-sky.webp" alt="" draggable={false} style={{ opacity: light.stars }} />}
           {/* 大樹的樹冠分成 4 叢，各自隨風擺動 */}
-          {[0, 1, 2, 3].map((k) => (
-            <img key={k} className={`scene-tree t${k}`} src={`garden/tree-${k}.webp`} alt="" draggable={false} style={{ left: 0, top: 0, width: px(860), height: py(360) }} />
-          ))}
-          <img key={hasWisteria ? 'w1' : 'w0'} className={'scene-vines' + (hasWisteria ? ' bloomed' : '')} src={hasWisteria ? 'garden/vines-wisteria.webp' : 'garden/vines.webp'} alt="" draggable={false} style={{ left: px(480), top: py(170), width: px(280), height: py(310) }} />
-          <img key={hasRose ? 'r1' : 'r0'} className={'scene-vines right' + (hasRose ? ' bloomed' : '')} src={hasRose ? 'garden/vines-rose.webp' : 'garden/vines-right.webp'} alt="" draggable={false} style={{ left: px(1020), top: py(150), width: px(280), height: py(370) }} />
-          {sun && <img className="sun-img" src="garden/sun.webp" alt="" draggable={false} style={{ left: px(sun.x), top: py(sun.y), opacity: 1 - light.stars }} />}
-          {moon && light.stars > 0.2 && <img className="moon-img" src="garden/moon.webp" alt="" draggable={false} style={{ left: px(moon.x), top: py(moon.y), opacity: Math.min(1, light.stars * 1.3) }} />}
+          <div className={'fx-wrap tree-wrap' + fxCls('tree')}>
+            {[0, 1, 2, 3].map((k) => (
+              <img key={k} className={`scene-tree t${k}`} src={`garden/tree-${k}.webp`} alt="" draggable={false} style={{ left: 0, top: 0, width: px(860), height: py(360) }} />
+            ))}
+          </div>
+          {/* 從背景切出來、點了會動的物件：花房的門、燈籠、草叢 */}
+          {(['lampLbg', 'lampRbg', 'door', 'lampL', 'lampR', ...BUSHES] as const).map((k) => {
+            const p = PROPS[k]
+            const isBg = k.endsWith('bg')
+            return (
+              <span key={k} className={isBg ? 'prop' : `prop prop-${k.startsWith('bush') ? 'bush' : k.startsWith('lamp') ? 'lamp' : k}` + fxCls(k as Fx)} aria-hidden="true"
+                style={{ left: px(p.x), top: py(p.y), width: px(p.w), height: py(p.h), zIndex: k === 'bushD' || k === 'bushE' ? p.y + p.h : 1,
+                  backgroundImage: 'url(garden/props.webp)', backgroundSize: `${(propsMeta.w / p.w) * 100}% ${(propsMeta.h / p.h) * 100}%`,
+                  backgroundPosition: `${(p.ax / (propsMeta.w - p.w)) * 100}% 0%` }} />
+            )
+          })}
+          {(['lampL', 'lampR'] as const).map((k) => fx[k] ? (
+            <span key={fxKey(k) + 'f'} className="lamp-flash" style={{ left: px(k === 'lampL' ? 322 : 1428), top: py(k === 'lampL' ? 292 : 386) }} aria-hidden="true" />
+          ) : null)}
+          <span className={'fx-wrap vine-wrap' + fxCls('vinesL')} style={{ left: px(480), top: py(170), width: px(280), height: py(310) }}>
+            <img key={hasWisteria ? 'w1' : 'w0'} className={'scene-vines' + (hasWisteria ? ' bloomed' : '')} src={hasWisteria ? 'garden/vines-wisteria.webp' : 'garden/vines.webp'} alt="" draggable={false} />
+          </span>
+          <span className={'fx-wrap vine-wrap' + fxCls('vinesR')} style={{ left: px(1020), top: py(150), width: px(280), height: py(370) }}>
+            <img key={hasRose ? 'r1' : 'r0'} className={'scene-vines right' + (hasRose ? ' bloomed' : '')} src={hasRose ? 'garden/vines-rose.webp' : 'garden/vines-right.webp'} alt="" draggable={false} />
+          </span>
+          {sun && <img className={'sun-img' + fxCls('sun')} src="garden/sun.webp" alt="" draggable={false} style={{ left: px(sun.x), top: py(sun.y), opacity: 1 - light.stars }} />}
+          {moon && light.stars > 0.2 && <img className={'moon-img' + fxCls('moon')} src="garden/moon.webp" alt="" draggable={false} style={{ left: px(moon.x), top: py(moon.y), opacity: Math.min(1, light.stars * 1.3) }} />}
           <span className="fountain" style={{ left: px(1250), top: py(700) }} aria-hidden="true"><i /><i /><i /></span>
           {/* 噴水池往下流的水：上層碗邊→下層碗、下層碗邊→水池 */}
           {[[1200, 548, 42], [1222, 552, 38], [1278, 552, 38], [1300, 548, 42], [1156, 598, 92], [1180, 604, 86], [1322, 604, 86], [1346, 598, 92]].map(([x, y, h], i) => (
