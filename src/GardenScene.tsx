@@ -61,11 +61,10 @@ function lightAt(m: number) {
 const phaseName = (m: number) => (m < 300 ? '深夜' : m < 420 ? '清晨' : m < 660 ? '早上' : m < 810 ? '中午' : m < 1020 ? '午後' : m < 1110 ? '黃昏' : m < 1260 ? '晚上' : '深夜')
 
 /** 點一下會動的物件（座標是背景圖 1536×1024 的像素） */
-type Fx = 'tree' | 'vinesL' | 'vinesR' | 'sun' | 'moon' | 'lampL' | 'lampR' | 'door' | 'bushA' | 'bushB' | 'bushD' | 'bushE'
+type Fx = 'sun' | 'moon' | 'lampL' | 'lampR' | 'door'
 const inEllipse = (x: number, y: number, cx: number, cy: number, rx: number, ry: number) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1
 const inRect = (x: number, y: number, l: number, t: number, r: number, b: number) => x >= l && x <= r && y >= t && y <= b
 const PROPS = propsMeta.props as Record<string, { x: number; y: number; w: number; h: number; ax: number }>
-const BUSHES = ['bushA', 'bushB', 'bushD', 'bushE'] as const
 
 /** 開花後會長到溫室藤蔓上的花：紫藤花 f05、玫瑰 f04、白玫瑰 f21 */
 const VINE_FLOWERS = new Set(['f05', 'f04', 'f21'])
@@ -117,13 +116,6 @@ export default function GardenScene({ store }: { store: Store }) {
       if (inRect(x, y, 276, 212, 366, 350)) return 'lampL'
       if (inRect(x, y, 1392, 326, 1462, 426)) return 'lampR'
       if (inRect(x, y, 962, 295, 1056, 592)) return 'door'
-      if (inRect(x, y, 480, 170, 760, 480)) return 'vinesL'
-      if (inRect(x, y, 1020, 150, 1300, 520)) return 'vinesR'
-      if (inEllipse(x, y, 449, 456, 82, 62)) return 'bushA'
-      if (inEllipse(x, y, 682, 542, 82, 50)) return 'bushB'
-      if (inEllipse(x, y, 55, 690, 58, 108)) return 'bushD'
-      if (inEllipse(x, y, 1440, 610, 86, 66)) return 'bushE'
-      if ((y < 250 && x < 820) || (x < 150 && y < 560)) return 'tree'
       return null
     }
     const k = hit()
@@ -184,18 +176,16 @@ export default function GardenScene({ store }: { store: Store }) {
             ref={(el) => { if (el?.complete && el.naturalWidth && !bgReady) setBgReady(true) }} onLoad={() => setBgReady(true)} />
           {light.stars > 0 && <img className="scene-bg night-sky" src="garden/night-sky.webp" alt="" draggable={false} style={{ opacity: light.stars }} />}
           {/* 大樹的樹冠分成 4 叢，各自隨風擺動 */}
-          <div className={'fx-wrap tree-wrap' + fxCls('tree')}>
-            {[0, 1, 2, 3].map((k) => (
-              <img key={k} className={`scene-tree t${k}`} src={`garden/tree-${k}.webp`} alt="" draggable={false} style={{ left: 0, top: 0, width: px(860), height: py(360) }} />
-            ))}
-          </div>
-          {/* 從背景切出來、點了會動的物件：花房的門、燈籠、草叢 */}
-          {(['lampLbg', 'lampRbg', 'door', 'lampL', 'lampR', ...BUSHES] as const).map((k) => {
+          {[0, 1, 2, 3].map((k) => (
+            <img key={k} className={`scene-tree t${k}`} src={`garden/tree-${k}.webp`} alt="" draggable={false} style={{ left: 0, top: 0, width: px(860), height: py(360) }} />
+          ))}
+          {/* 從背景切出來、點了會動的物件：花房的門、燈籠 */}
+          {(['lampLbg', 'lampRbg', 'door', 'lampL', 'lampR'] as const).map((k) => {
             const p = PROPS[k]
             const isBg = k.endsWith('bg')
             return (
-              <span key={k} className={isBg ? 'prop' : `prop prop-${k.startsWith('bush') ? 'bush' : k.startsWith('lamp') ? 'lamp' : k}` + fxCls(k as Fx)} aria-hidden="true"
-                style={{ left: px(p.x), top: py(p.y), width: px(p.w), height: py(p.h), zIndex: k === 'bushD' || k === 'bushE' ? p.y + p.h : 1,
+              <span key={k} className={isBg ? 'prop' : `prop prop-${k.startsWith('lamp') ? 'lamp' : k}` + fxCls(k as Fx)} aria-hidden="true"
+                style={{ left: px(p.x), top: py(p.y), width: px(p.w), height: py(p.h), zIndex: 1,
                   backgroundImage: 'url(garden/props.webp)', backgroundSize: `${(propsMeta.w / p.w) * 100}% ${(propsMeta.h / p.h) * 100}%`,
                   backgroundPosition: `${(p.ax / (propsMeta.w - p.w)) * 100}% 0%` }} />
             )
@@ -203,12 +193,8 @@ export default function GardenScene({ store }: { store: Store }) {
           {(['lampL', 'lampR'] as const).map((k) => fx[k] ? (
             <span key={fxKey(k) + 'f'} className="lamp-flash" style={{ left: px(k === 'lampL' ? 322 : 1428), top: py(k === 'lampL' ? 292 : 386) }} aria-hidden="true" />
           ) : null)}
-          <span className={'fx-wrap vine-wrap' + fxCls('vinesL')} style={{ left: px(480), top: py(170), width: px(280), height: py(310) }}>
-            <img key={hasWisteria ? 'w1' : 'w0'} className={'scene-vines' + (hasWisteria ? ' bloomed' : '')} src={hasWisteria ? 'garden/vines-wisteria.webp' : 'garden/vines.webp'} alt="" draggable={false} />
-          </span>
-          <span className={'fx-wrap vine-wrap' + fxCls('vinesR')} style={{ left: px(1020), top: py(150), width: px(280), height: py(370) }}>
-            <img key={hasRose ? 'r1' : 'r0'} className={'scene-vines right' + (hasRose ? ' bloomed' : '')} src={hasRose ? 'garden/vines-rose.webp' : 'garden/vines-right.webp'} alt="" draggable={false} />
-          </span>
+          <img key={hasWisteria ? 'w1' : 'w0'} className={'scene-vines' + (hasWisteria ? ' bloomed' : '')} src={hasWisteria ? 'garden/vines-wisteria.webp' : 'garden/vines.webp'} alt="" draggable={false} style={{ left: px(480), top: py(170), width: px(280), height: py(310) }} />
+          <img key={hasRose ? 'r1' : 'r0'} className={'scene-vines right' + (hasRose ? ' bloomed' : '')} src={hasRose ? 'garden/vines-rose.webp' : 'garden/vines-right.webp'} alt="" draggable={false} style={{ left: px(1020), top: py(150), width: px(280), height: py(370) }} />
           {sun && <img className={'sun-img' + fxCls('sun')} src="garden/sun.webp" alt="" draggable={false} style={{ left: px(sun.x), top: py(sun.y), opacity: 1 - light.stars }} />}
           {moon && light.stars > 0.2 && <img className={'moon-img' + fxCls('moon')} src="garden/moon.webp" alt="" draggable={false} style={{ left: px(moon.x), top: py(moon.y), opacity: Math.min(1, light.stars * 1.3) }} />}
           <span className="fountain" style={{ left: px(1250), top: py(700) }} aria-hidden="true"><i /><i /><i /></span>

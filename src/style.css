@@ -838,30 +838,12 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .plan-pace { display: block; font-style: normal; font-size: 11.5px; color: var(--lv, var(--muted)); margin-top: 2px; }
 
 /* 花園主圖：點一下會動的物件 */
-.fx-wrap { position: absolute; pointer-events: none; }
-.tree-wrap { inset: 0; transform-origin: 8% 60%; }
-.tree-wrap > img, .vine-wrap > img { position: absolute; display: block; max-width: none; pointer-events: none; }
-.vine-wrap { transform-origin: 50% 0%; }
-.vine-wrap > img { left: 0; top: 0; width: 100%; height: 100%; }
 .prop { position: absolute; display: block; background-repeat: no-repeat; pointer-events: none; }
-.prop-bush { transform-origin: 50% 92%; }
 .prop-lamp { transform-origin: 50% 2%; }
 .prop-door { transform-origin: 0% 50%; }
 .lamp-flash { position: absolute; width: 13%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; z-index: 3002; mix-blend-mode: screen;
   background: radial-gradient(circle, rgba(255, 236, 180, .95) 0 8%, rgba(255, 210, 130, .5) 26%, rgba(255, 190, 110, 0) 62%); animation: lampFlash 1s ease-out forwards; }
 @keyframes lampFlash { 0% { opacity: 0; } 12% { opacity: .95; } 24% { opacity: .25; } 36% { opacity: .85; } 50% { opacity: .4; } 64% { opacity: .75; } 100% { opacity: 0; } }
-@keyframes treeJig0 { 0%, 100% { transform: none; } 15% { transform: rotate(.9deg) translateX(2px); } 35% { transform: rotate(-.7deg) translateX(-1px); } 55% { transform: rotate(.45deg); } 75% { transform: rotate(-.2deg); } }
-.tree-wrap.jig0 { animation: treeJig0 .9s ease-out; }
-@keyframes treeJig1 { 0%, 100% { transform: none; } 15% { transform: rotate(.9deg) translateX(2px); } 35% { transform: rotate(-.7deg) translateX(-1px); } 55% { transform: rotate(.45deg); } 75% { transform: rotate(-.2deg); } }
-.tree-wrap.jig1 { animation: treeJig1 .9s ease-out; }
-@keyframes vineJig0 { 0%, 100% { transform: none; } 15% { transform: rotate(2.2deg); } 35% { transform: rotate(-1.8deg); } 55% { transform: rotate(1deg); } 75% { transform: rotate(-.4deg); } }
-.vine-wrap.jig0 { animation: vineJig0 .9s ease-out; }
-@keyframes vineJig1 { 0%, 100% { transform: none; } 15% { transform: rotate(2.2deg); } 35% { transform: rotate(-1.8deg); } 55% { transform: rotate(1deg); } 75% { transform: rotate(-.4deg); } }
-.vine-wrap.jig1 { animation: vineJig1 .9s ease-out; }
-@keyframes bushJig0 { 0%, 100% { transform: none; } 15% { transform: rotate(2.4deg) scaleY(.97); } 35% { transform: rotate(-2deg); } 55% { transform: rotate(1.1deg) scaleY(.99); } 78% { transform: rotate(-.4deg); } }
-.prop-bush.jig0 { animation: bushJig0 .7s ease-out; }
-@keyframes bushJig1 { 0%, 100% { transform: none; } 15% { transform: rotate(2.4deg) scaleY(.97); } 35% { transform: rotate(-2deg); } 55% { transform: rotate(1.1deg) scaleY(.99); } 78% { transform: rotate(-.4deg); } }
-.prop-bush.jig1 { animation: bushJig1 .7s ease-out; }
 @keyframes lampJig0 { 0%, 100% { transform: none; } 12% { transform: rotate(7deg); } 32% { transform: rotate(-5deg); } 52% { transform: rotate(3deg); } 72% { transform: rotate(-1.4deg); } 88% { transform: rotate(.5deg); } }
 .prop-lamp.jig0 { animation: lampJig0 1.3s ease-out; }
 @keyframes lampJig1 { 0%, 100% { transform: none; } 12% { transform: rotate(7deg); } 32% { transform: rotate(-5deg); } 52% { transform: rotate(3deg); } 72% { transform: rotate(-1.4deg); } 88% { transform: rotate(.5deg); } }
@@ -876,4 +858,4 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .moon-img.jig0 { animation: moonFloat 6s ease-in-out infinite, orbJig0 .7s ease-out; }
 .sun-img.jig1 { animation: sunSpin 60s linear infinite, orbJig1 .7s ease-out; }
 .moon-img.jig1 { animation: moonFloat 6s ease-in-out infinite, orbJig1 .7s ease-out; }
-@media (prefers-reduced-motion: reduce) { .fx-wrap, .prop, .lamp-flash { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .prop, .lamp-flash { animation: none !important; } }
