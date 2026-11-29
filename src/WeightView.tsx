@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { BODY_FIELDS, type WeightEntry as WeightEntryT } from './types'
 import { assess, type Assessment, type Check } from './health'
+import { paceRate, planKg } from './plan'
+import PlanCard from './PlanCard'
 import { friendlyError, readScale } from './ai'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { useStore } from './store'
@@ -16,7 +18,7 @@ const LINES: { k: Key; label: string; unit: string; color: string; band: [number
   { k: 'fat', label: '體脂', unit: '%', color: 'var(--blue)', band: [0.37, 0.63], minSpan: 1 },
   { k: 'muscle', label: '肌肉量', unit: 'kg', color: 'var(--warn)', band: [0.06, 0.33], minSpan: 0.6 },
 ]
-type Pt = { date: string; kg?: number; fat?: number; muscle?: number }
+type Pt = { date: string; kg?: number; fat?: number; muscle?: number; plan?: number }
 
 /** 讓每條線各自待在自己的高度區間，三條線不會擠在一起 */
 function bandDomain(vals: number[], band: [number, number], minSpan: number): [number, number] {
@@ -36,6 +38,7 @@ function TrendTip({ active, payload }: { active?: boolean; payload?: { payload: 
       {LINES.map((l) => pt[l.k] != null && (
         <div key={l.k}><i style={{ background: l.color }} />{l.label}<span>{pt[l.k]}<small>{l.unit}</small></span></div>
       ))}
+      {pt.plan != null && <div><i className="tip-plan" />計劃<span>{pt.plan.toFixed(1)}<small>kg</small></span></div>}
     </div>
   )
 }
@@ -54,7 +57,13 @@ export default function WeightView({ store }: { store: Store }) {
   const delta = last && prev ? r1(last.kg - prev.kg) : null
 
   const from = range ? addDays(todayISO(), -range) : ''
-  const series: Pt[] = ws.filter((e) => e.date >= from).map((e) => ({ date: e.date, kg: e.kg, fat: e.bodyFat, muscle: e.muscle }))
+  const plan = p.plan
+  const inPlan = (d: string) => !!plan && d >= plan.start && d <= plan.end
+  const pts = new Map<string, Pt>()
+  for (const e of ws) if (e.date >= from) pts.set(e.date, { date: e.date, kg: e.kg, fat: e.bodyFat, muscle: e.muscle })
+  // 計劃線：開始日與今天（在顯示範圍內）也放一個點，虛線才畫得出來；未來的日子不畫，避免橫軸跳太遠
+  if (plan) for (const d of [plan.start, todayISO()]) if (d >= from && inPlan(d) && !pts.has(d)) pts.set(d, { date: d })
+  const series: Pt[] = [...pts.values()].sort((a, b) => a.date.localeCompare(b.date)).map((e) => (plan && inPlan(e.date) ? { ...e, plan: planKg(plan, e.date) } : e))
   const lines = LINES.filter((l) => series.some((e) => e[l.k] != null))
   const latestOf = (k: Key) => { const h = ws.map((e) => (k === 'kg' ? e.kg : k === 'fat' ? e.bodyFat : e.muscle)).filter((v): v is number => v != null); return h[h.length - 1] }
 
@@ -77,12 +86,15 @@ export default function WeightView({ store }: { store: Store }) {
         <div className="goal-note">目標 {p.goalWeight.toFixed(1)} kg</div>
       </section>
 
+      <PlanCard store={store} />
+
       <section className="chart">
         <div className="trend-key">
           {LINES.map((l) => {
             const v = latestOf(l.k)
             return <span key={l.k} className={v == null ? 'off' : ''}><i style={{ background: l.color }} />{l.label}{v != null && <b>{v}<small>{l.unit}</small></b>}</span>
           })}
+          {plan && <span><i className="tip-plan" />計劃</span>}
         </div>
         {series.length >= 2 ? (
           <div style={{ height: 220 }}>
@@ -91,9 +103,10 @@ export default function WeightView({ store }: { store: Store }) {
                 <CartesianGrid stroke="var(--line)" vertical={false} />
                 <XAxis dataKey="date" tickFormatter={(d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`} tick={{ fontSize: 11, fill: 'var(--muted)' }} axisLine={false} tickLine={false} minTickGap={20} />
                 {lines.map((l) => (
-                  <YAxis key={l.k} yAxisId={l.k} hide domain={bandDomain(series.map((e) => e[l.k]).filter((v): v is number => v != null), l.band, l.minSpan)} />
+                  <YAxis key={l.k} yAxisId={l.k} hide domain={bandDomain(series.flatMap((e) => (l.k === 'kg' ? [e.kg, e.plan] : [e[l.k]])).filter((v): v is number => v != null), l.band, l.minSpan)} />
                 ))}
                 <Tooltip content={<TrendTip />} cursor={{ stroke: 'var(--muted)', strokeDasharray: '3 3' }} wrapperStyle={{ outline: 'none', zIndex: 5 }} allowEscapeViewBox={{ x: false, y: true }} />
+                {plan && lines.some((l) => l.k === 'kg') && <Line yAxisId="kg" dataKey="plan" name="計劃" type="linear" stroke="var(--muted)" strokeWidth={1.5} strokeDasharray="5 4" dot={false} activeDot={false} connectNulls isAnimationActive={false} />}
                 {lines.map((l) => (
                   <Line key={l.k} yAxisId={l.k} dataKey={l.k} name={l.label} type="monotone" stroke={l.color} strokeWidth={2} connectNulls
                     dot={{ r: 3, fill: 'var(--card)', stroke: l.color, strokeWidth: 1.5 }} activeDot={{ r: 5, fill: l.color, stroke: 'var(--card)', strokeWidth: 2 }} isAnimationActive={false} />
@@ -189,7 +202,9 @@ function WeightEntry({ store, onClose }: { store: Store; onClose: () => void }) 
     const next = [...store.data.weights.filter((w) => w.date !== date), entry]
     store.update((d) => ({ ...d, weights: [...d.weights.filter((w) => w.date !== date), entry] }))
     const a = assess(store.data.profile!, next)
-    toast(a && a.date === date ? `已記錄 ${v} kg・${a.verdict}` : `已記錄 ${v} kg`)
+    const pl = store.data.profile!.plan
+    const rate = pl && date >= pl.start && date <= pl.end ? paceRate(pl, date, v) : null
+    toast(rate != null ? `已記錄 ${v} kg・計劃達成率 ${rate}%` : a && a.date === date ? `已記錄 ${v} kg・${a.verdict}` : `已記錄 ${v} kg`)
     onClose()
   }
   const field = (k: keyof Draft) => {

@@ -10,6 +10,9 @@ export const DIETS: { key: DietType; label: string; desc: string }[] = [
   { key: 'omnivore', label: '葷食', desc: '沒有飲食限制' }
 ]
 
+/** 區間減重計劃：從 start 的 startKg 線性減到 end 的 goalKg */
+export interface WeightPlan { start: string; end: string; startKg: number; goalKg: number }
+
 export interface Profile {
   sex: Sex
   birthYear: number
@@ -23,6 +26,7 @@ export interface Profile {
   nickname?: string
   stepGoal?: number
   waterGoal?: number
+  plan?: WeightPlan
   reminders?: { weight: boolean; meals: boolean; water: boolean }
   cups?: number[] // 常用杯子容量（ml）
 }

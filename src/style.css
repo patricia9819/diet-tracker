@@ -807,3 +807,21 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .menu-food { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 3px 0 3px 10px; }
 .menu-tips { padding-left: 18px; font-size: 13px; line-height: 1.65; margin: 0 0 8px; }
 .swipe-page { touch-action: pan-y; }
+
+/* 減重計劃 */
+.plan-empty { display: flex; flex-direction: column; gap: 10px; }
+.plan-empty .btn-soft { align-self: flex-start; display: inline-flex; gap: 6px; align-items: center; }
+.plan-range { margin: -4px 0 10px; }
+.plan-card .plan-nums { background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; }
+.plan-rate b { color: var(--lv, var(--text)); }
+.plan-need { display: flex; flex-direction: column; gap: 2px; margin: 12px 0 4px; font-size: 13.5px; line-height: 1.6; }
+.plan-need b { font-family: var(--serif); font-size: 17px; font-weight: 600; color: var(--accent-2); }
+.plan-prog { margin: 10px 0 4px; display: flex; flex-direction: column; gap: 5px; }
+.plan-sub { margin-top: 16px; }
+.plan-rows { font-size: 13px; font-variant-numeric: tabular-nums; }
+.plan-row { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr 1.2fr; align-items: center; gap: 4px; padding: 7px 0; border-top: 1px solid var(--line); }
+.plan-row.head { color: var(--muted); font-size: 11.5px; border-top: 0; padding-top: 0; }
+.plan-row .ok { color: var(--down); } .plan-row .bad { color: var(--up); }
+.plan-row .lv-chip { margin: 0; justify-self: end; text-align: center; }
+.plan-quick { gap: 6px; margin: 4px 0 10px; flex-wrap: wrap; }
+.tip-plan { width: 12px !important; height: 0 !important; border-radius: 0 !important; border-top: 2px dashed var(--muted); background: none !important; display: inline-block; }
