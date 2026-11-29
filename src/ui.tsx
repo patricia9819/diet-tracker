@@ -69,3 +69,13 @@ export function Bar({ value, max, tone = 'accent' }: { value: number; max: numbe
 }
 
 export const fmt = (n: number) => Math.round(n).toLocaleString('en-US')
+
+/** 每日目標的調整依據（依身體狀況評估） */
+export function PlanNote({ plan }: { plan: { name: string; why: string[] } }) {
+  return (
+    <div className="plan-note">
+      <b>依身體狀況評估：{plan.name}</b>
+      {plan.why.length > 0 && <ul>{plan.why.map((w) => <li key={w}>{w}</li>)}</ul>}
+    </div>
+  )
+}

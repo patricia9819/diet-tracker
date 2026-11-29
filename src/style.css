@@ -783,3 +783,12 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .hc-range { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
 .hc-src p { margin: 0 0 6px; }
 .hcs + .link-add { margin-top: 14px; }
+
+.plan-note { margin-top: 8px; font-size: 12.5px; line-height: 1.6; color: var(--text); }
+.plan-note b { font-weight: 600; color: var(--accent-2); }
+.plan-note ul { margin: 4px 0 0; padding-left: 18px; color: var(--muted); }
+.plan-box { background: var(--accent-soft); border-radius: 14px; padding: 12px 14px; margin-bottom: 16px; }
+.plan-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.plan-nums small { display: block; font-size: 11.5px; color: var(--muted); }
+.plan-nums b { font-family: var(--serif); font-size: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.plan-nums b span { font-family: var(--sans); font-size: 11px; color: var(--muted); margin: 0 2px; font-weight: 400; }

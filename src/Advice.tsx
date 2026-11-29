@@ -16,7 +16,7 @@ export function buildReport(d: AppData) {
   const p = d.profile!
   const ws = sortedWeights(d.weights)
   const kg = ws.length ? ws[ws.length - 1].kg : p.goalWeight
-  const t = targets(p, kg)
+  const t = targets(p, kg, d.weights)
   const age = new Date().getFullYear() - p.birthYear
   const lines = [
     `# 基本資料`,

@@ -27,7 +27,7 @@ export default function Today({ store, currentKg, goBody, goGarden }: { store: S
   const [open, setOpen] = useState<Meal | null>(null)
   const [editing, setEditing] = useState<LogEntry | null>(null)
   const [viewing, setViewing] = useState<{ meal: Meal; i: number } | null>(null)
-  const t = targets(p, currentKg)
+  const t = targets(p, currentKg, data.weights)
   const dayLogs = data.logs.filter((l) => l.date === date)
   const total = sumLogs(dayLogs)
   const act = dayActivity(data, date, currentKg)

@@ -1,3 +1,4 @@
+import { assess } from './health'
 import type { LogEntry, Nutrients, Profile, WeightEntry } from './types'
 
 export const pad = (n: number) => String(n).padStart(2, '0')
@@ -51,25 +52,81 @@ export interface Targets extends Nutrients {
   bmr: number
   tdee: number
   floored: boolean
+  /** 依身體狀況評估調整後的策略說明 */
+  plan?: { name: string; why: string[] }
 }
 
-export function targets(p: Profile, kg: number): Targets {
-  const b = bmr(p, kg)
+/**
+ * 每日目標。有體脂紀錄時，依身體狀況評估調整：
+ * - 基礎代謝改用 Katch-McArdle（370 + 21.6 × 去脂體重），比只看體重準。
+ * - 隱性肥胖／體脂偏高：溫和赤字（最多每日消耗的 15%），蛋白質 1.6 g/kg 保住肌肉。
+ * - 過重、肥胖：赤字最多 25%，蛋白質以 BMI 24 的體重計算。
+ * - 體重過輕：不設赤字。
+ * - 熱量不低於基礎代謝與安全下限（女 1200、男 1500）。
+ */
+export function targets(p: Profile, kg: number, ws?: WeightEntry[]): Targets {
+  const a = ws?.length ? assess(p, ws) : null
+  const fatC = a?.checks.find((c) => c.key === 'fat')
+  const ffmiC = a?.checks.find((c) => c.key === 'ffmi')
+  const m = p.heightCm / 100
+  const bmiV = kg / (m * m)
+  const lbm = fatC ? kg * (1 - fatC.v / 100) : 0
+  const b = fatC ? 370 + 21.6 * lbm : bmr(p, kg)
   const tdee = b * p.activity
-  const floor = p.sex === 'male' ? 1500 : 1200
   const atGoal = kg <= p.goalWeight
-  const deficit = atGoal ? 0 : (p.weeklyLossKg * 7700) / 7
+  let deficit = atGoal ? 0 : (p.weeklyLossKg * 7700) / 7
+  let perKg = 1.2
+  let protKg = kg
+  const why: string[] = []
+  let name = ''
+  if (fatC) why.push(`基礎代謝用去脂體重 ${r1(lbm)} kg 計算（Katch-McArdle 公式）`)
+
+  if (a) {
+    const fatHigh = fatC && (fatC.level === 'high' || fatC.level === 'over')
+    if (bmiV < 18.5) {
+      name = '體重過輕：不減重，吃足熱量'
+      deficit = 0; perKg = fatHigh ? 1.4 : 1.2
+      why.push('BMI 低於 18.5，不設熱量赤字')
+    } else if (bmiV < 24 && fatHigh) {
+      name = '減脂增肌（體態重組）'
+      const cap = tdee * 0.15
+      if (deficit > cap) why.push(`體重已在健康範圍，熱量赤字限制在每日消耗的 15%（約 ${Math.round(cap)} 大卡），避免流失肌肉`)
+      deficit = Math.min(deficit, cap); perKg = 1.6
+      why.push('蛋白質提高到每公斤體重 1.6 g，搭配肌力訓練保住、增加肌肉')
+    } else if (bmiV < 24) {
+      name = '維持健康體重'
+      const cap = tdee * 0.2
+      deficit = Math.min(deficit, cap); perKg = 1.2
+    } else {
+      name = bmiV < 27 ? '穩定減重（過重）' : '穩定減重（肥胖）'
+      const cap = tdee * 0.25
+      if (deficit > cap) why.push('熱量赤字限制在每日消耗的 25% 以內')
+      deficit = Math.min(deficit, cap); perKg = 1.4
+      if (bmiV >= 27) { protKg = 24 * m * m; why.push(`蛋白質以 BMI 24 的體重 ${r1(protKg)} kg 計算，每公斤 1.4 g`) }
+      else why.push('蛋白質每公斤體重 1.4 g，減重時保住肌肉')
+    }
+    if (ffmiC?.level === 'low') {
+      perKg = Math.max(perKg, 1.6)
+      deficit = Math.min(deficit, tdee * 0.15)
+      why.push('去脂體重偏少：蛋白質至少每公斤 1.6 g、赤字不超過 15%')
+    }
+  }
+
+  const floor = Math.max(p.sex === 'male' ? 1500 : 1200, a ? b : 0)
   let kcal = tdee - deficit
   let floored = false
   if (kcal < floor) {
     kcal = Math.min(floor, tdee)
     floored = true
+    if (a) why.push('熱量不低於基礎代謝，避免代謝下降與肌肉流失')
   }
   kcal = Math.round(kcal / 10) * 10
-  const protein = Math.round(kg * 1.6)
+  const protein = Math.round(protKg * (a ? perKg : 1.6))
   const fat = Math.round((kcal * 0.25) / 9)
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4))
-  return { bmr: Math.round(b), tdee: Math.round(tdee), kcal, protein, carbs, fat, floored }
+  const real = Math.round(((tdee - kcal) * 7) / 7700 * 100) / 100
+  if (a && !atGoal && real > 0 && real < p.weeklyLossKg) why.push(`預估每週約減 ${real} kg（比設定的 ${p.weeklyLossKg} kg 慢，但減掉的會以脂肪為主）`)
+  return { bmr: Math.round(b), tdee: Math.round(tdee), kcal, protein, carbs, fat, floored, plan: a ? { name, why } : undefined }
 }
 
 export function sumLogs(logs: LogEntry[]): Nutrients {

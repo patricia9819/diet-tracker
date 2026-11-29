@@ -4,10 +4,10 @@ import { assess, type Assessment, type Check } from './health'
 import { friendlyError, readScale } from './ai'
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { useStore } from './store'
-import { addDays, fmtDate, r1, sortedWeights, todayISO } from './util'
+import { addDays, fmtDate, r1, sortedWeights, targets, todayISO, type Targets } from './util'
 import { ask, toast } from './dialogs'
 import { Icon } from './icons'
-import { Bar, PageHead, Sheet } from './ui'
+import { Bar, PageHead, PlanNote, Sheet } from './ui'
 
 type Store = ReturnType<typeof useStore>
 type Key = 'kg' | 'fat' | 'muscle'
@@ -117,7 +117,7 @@ export default function WeightView({ store }: { store: Store }) {
         </section>
       )}
 
-      <HealthCard a={assess(p, ws)} />
+      <HealthCard a={assess(p, ws)} t={last ? targets(p, last.kg, data.weights) : null} />
 
       <BodyComp ws={ws} />
 
@@ -250,7 +250,7 @@ function BodyComp({ ws }: { ws: WeightEntryT[] }) {
 }
 
 /** 身體狀況評估：依國健署等公開標準分級 */
-function HealthCard({ a }: { a: Assessment | null }) {
+function HealthCard({ a, t }: { a: Assessment | null; t: Targets | null }) {
   const [open, setOpen] = useState(false)
   if (!a) return null
   return (
@@ -261,6 +261,16 @@ function HealthCard({ a }: { a: Assessment | null }) {
         <p>{a.advice}</p>
         {a.flags.length > 0 && <ul>{a.flags.map((f) => <li key={f}>{f}</li>)}</ul>}
       </div>
+      {t?.plan && (
+        <div className="plan-box">
+          <div className="plan-nums">
+            <div><small>每日熱量</small><b>{t.kcal.toLocaleString()}<span>大卡</span></b></div>
+            <div><small>蛋白質</small><b>{t.protein}<span>g</span></b></div>
+            <div><small>碳水／脂肪</small><b>{t.carbs}<span>/</span>{t.fat}<span>g</span></b></div>
+          </div>
+          <PlanNote plan={t.plan} />
+        </div>
+      )}
       <div className="hcs">{a.checks.map((c) => <HealthRow key={c.key} c={c} />)}</div>
       <button className="link-add" onClick={() => setOpen(!open)}>評估標準與來源<Icon name="chevronDown" size={16} /></button>
       {open && (

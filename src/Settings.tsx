@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import type { useStore } from './store'
+import { PlanNote } from './ui'
 import { ask, toast } from './dialogs'
 import { useCap } from './platform'
 import { DIETS, type AppData, type DietType, type Profile } from './types'
@@ -178,7 +179,8 @@ export function ProfileForm({ store, onboarding, onDone }: { store: Store; onboa
     }
   }
   const built = build()
-  const preview = built ? targets(built.profile, built.kg) : null
+  const previewWs = built ? (ws[ws.length - 1]?.kg === built.kg ? data.weights : [...data.weights.filter((w) => w.date !== todayISO()), { ...(ws[ws.length - 1]?.date === todayISO() ? ws[ws.length - 1] : {}), date: todayISO(), kg: built.kg }]) : []
+  const preview = built ? targets(built.profile, built.kg, previewWs) : null
 
   const save = () => {
     if (!built) return toast('請把身高、體重、目標和出生年填完整')
@@ -254,7 +256,7 @@ export function ProfileForm({ store, onboarding, onDone }: { store: Store; onboa
           <div className="muted small">基礎代謝 {preview.bmr}・每日消耗 {preview.tdee} kcal</div>
           <div>建議每日攝取 <b className="accent-num">{preview.kcal}</b> kcal</div>
           <div className="muted small">蛋白質 {preview.protein} g・碳水 {preview.carbs} g・脂肪 {preview.fat} g</div>
-          {preview.floored && <div className="warn small">已套用安全下限，避免熱量吃太少。</div>}
+          {preview.plan ? <PlanNote plan={preview.plan} /> : preview.floored && <div className="warn small">已套用安全下限，避免熱量吃太少。</div>}
         </div>
       )}
       <button className="btn-dark" onClick={save}>{onboarding ? '開始使用' : '儲存'}</button>
