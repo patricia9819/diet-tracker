@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { useStore } from './store'
+import type { AppData } from './types'
 import { collection, dayFlower, flowerOf, flowerSrc, STAGES, stageOf, type Flower } from './garden'
 import { fmtDate, todayISO } from './util'
 import layout from '../public/garden/spots.json'
@@ -87,6 +88,7 @@ export default function GardenScene({ store }: { store: Store }) {
   // 手機上場景比螢幕寬：一開始捲到中間（溫室和步道），可以左右滑動看整座花園
   const scroller = useRef<HTMLDivElement>(null)
   const [hint, setHint] = useState(true)
+  const [bgReady, setBgReady] = useState(false)
   const ready = useRef(false)
   useLayoutEffect(() => {
     const el = scroller.current
@@ -132,8 +134,9 @@ export default function GardenScene({ store }: { store: Store }) {
   return (
     <div className="scene-wrap">
       <div className="scene-scroll" ref={scroller} onScroll={() => { if (ready.current && hint) setHint(false) }}>
-        <div className={'scene' + (night ? ' night' : '')} role="img" aria-label={`我的花園，${phaseName(m)}，種了 ${planted.length} 叢花`}>
-          <img className="scene-bg" src="garden/backdrop.webp" alt="" draggable={false} />
+        <div className={'scene' + (night ? ' night' : '')} style={{ backgroundImage: `url(${BACKDROP_LQIP})` }} role="img" aria-label={`我的花園，${phaseName(m)}，種了 ${planted.length} 叢花`}>
+          <img className={'scene-bg backdrop' + (bgReady ? ' ready' : '')} src="garden/backdrop.webp" alt="" draggable={false} fetchPriority="high"
+            ref={(el) => { if (el?.complete && el.naturalWidth && !bgReady) setBgReady(true) }} onLoad={() => setBgReady(true)} />
           {light.stars > 0 && <img className="scene-bg night-sky" src="garden/night-sky.webp" alt="" draggable={false} style={{ opacity: light.stars }} />}
           {/* 大樹的樹冠分成 4 叢，各自隨風擺動 */}
           {[0, 1, 2, 3].map((k) => (
@@ -158,7 +161,7 @@ export default function GardenScene({ store }: { store: Store }) {
               <button key={it.key} className={'plant' + (active ? ' poked' : '') + (it.today ? ' is-today' : '') + (it.back ? ' back' : '')}
                 style={{ left: px(it.x), top: py(it.y), width: px(it.w), height: py(it.h), animationDelay: `${it.delay}ms`, zIndex: Math.round(it.y) }}
                 onClick={() => tap(it.group)} aria-label={it.label}>
-                <img key={active ? poke!.n : 0} src={it.src} alt="" draggable={false} style={{ ['--r' as string]: `${it.rot}deg`, ...(it.flip ? { scale: '-1 1' } : {}) }} />
+                <img key={active ? poke!.n : 0} src={it.src} alt="" draggable={false} decoding="async" style={{ ['--r' as string]: `${it.rot}deg`, ...(it.flip ? { scale: '-1 1' } : {}) }} />
                 <span className="hit" aria-hidden="true" />
                 {active && it.lead && <span className="bubble" key={'b' + poke!.n}>{it.label}</span>}
                 {it.today && <span className="today-tag">今天</span>}
@@ -189,4 +192,17 @@ export default function GardenScene({ store }: { store: Store }) {
       {hint && <span className="scene-hint" aria-hidden="true">‹ 左右滑動看整座花園 ›</span>}
     </div>
   )
+}
+
+/** 花園背景的極小預覽（48×32），大圖載入前先模糊顯示 */
+const BACKDROP_LQIP = 'data:image/webp;base64,UklGRigCAABXRUJQVlA4IBwCAABQCwCdASowACAAPqlImUmmJKIhNVv4AMAVCWgAnTK8QeCZ8/M41Ng5lSyh5AjgVyUqV7pH1Q3QURFMPPL+EBiAj2Eekjicn/EtqO6zHQ9hQlh3vYCPqB+QqJ1bKmW4veoTdgAA/qs4Nlv9fj6N/T8eEO4Q8xdkuIss+lH1YAuNZ0u1VlMy9Uth5CYNAHaznTJv9Wfi0a793UUztivVudsTsiFt0AXLybPr1dleVxXJ6RlQDZJTlU34w1RvTEQGFPeWWFHrEIpm98iBEnkb333sPZkf7QRUuYhk9BvyysWGkMeSbW7nfiuJfDC6VfeaxhiWcTFMhNMcCvh0IJ5nX16fGTT3HhIDYEVhniFjOTNxOx3zEc3WqtLo/+wEQOoCFrmQQ1ZA7KZYVF/gNguuVvieYjA2keG4owO9KN5mpI0BzngYQ3hIRmD+dTa9qG2DqXZcS5CqnU8Uipz3s7l/e+PX/SMinyEwbYqCKBJfiesc1T3QWN6kV8fDZbpQRuZo5fL6PqsyPUwSJzPnzcZBoXFj8b9fhj16qk++jufI3AFCP0rA+3NxVO3TBfo7cW+zU1+kQFB+Z0fPDxKfdnJTHQal3rsfNIlsmllYMvGFsyEZIXTs5tG7+SAK66dZApHHVHSnkTDLvXJIcA1RFGGaG2Z1tr/oT033F/hr7iJifDKG2fRTBmErwARQzBn1VwZEJAlrZYyx7hiDIt6AAAA='
+
+/** 花園主圖會用到的圖片：在其他分頁閒置時先預先下載，切到花園就不用等 */
+export function gardenAssets(d: AppData): string[] {
+  const ids = [...new Set(Object.values(d.garden ?? {}))]
+  return [
+    'garden/backdrop.webp', 'garden/sun.webp', 'garden/moon.webp', 'garden/tree-0.webp', 'garden/tree-1.webp', 'garden/tree-2.webp', 'garden/tree-3.webp',
+    'garden/vines.webp', 'garden/vines-right.webp',
+    ...ids.flatMap((id) => [flowerSrc(id, 'g4'), flowerSrc(id, 'g3'), flowerSrc(id, 'g2')]),
+  ]
 }

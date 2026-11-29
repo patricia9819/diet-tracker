@@ -37,8 +37,10 @@ for fl in man['flowers']:
         a[h - fade:] *= np.linspace(1, 0.15, fade)[:, None]
         out = Image.fromarray(np.dstack([rgb, np.clip(a, 0, 1) * 255]).astype(np.uint8), 'RGBA')
         bb = out.getbbox(); out = out.crop((0, 0, out.width, bb[3])) if bb else out
-        out.save(f"{D}{fl['id']}-g{st}.webp", quality=90, method=4)
         gs.append([out.width // S, out.height // S])
+        # 花圃裡的花顯示得很小，存成一半解析度（2 倍原圖）就夠清楚，檔案小、花園載入快
+        out = out.resize((max(1, out.width // 2), max(1, out.height // 2)), Image.LANCZOS)
+        out.save(f"{D}{fl['id']}-g{st}.webp", quality=88, method=6)
     fl['gsizes'] = gs
 json.dump(man, open(D + 'manifest.json', 'w'), ensure_ascii=False)
 print('ok')

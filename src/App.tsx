@@ -6,6 +6,7 @@ import Activity from './Activity'
 import Advice from './Advice'
 import Garden from './Garden'
 import { dayTasks } from './garden'
+import { gardenAssets } from './GardenScene'
 import ProfilePage, { ProfileForm } from './Settings'
 import { sortedWeights } from './util'
 import { celebrate, Dialogs } from './dialogs'
@@ -37,6 +38,27 @@ export default function App() {
     if (prevDone.current === false && allDone) celebrate('stamp')
     prevDone.current = allDone
   }, [allDone, ready])
+
+  // 閒置時先把花園主圖的圖片下載好，切到花園分頁就能馬上顯示
+  const preloaded = useRef(false)
+  useEffect(() => {
+    if (!ready || !data.profile || preloaded.current) return
+    preloaded.current = true
+    const run = () => {
+      const list = gardenAssets(data)
+      let i = 0
+      const next = () => {
+        if (i >= list.length) return
+        const img = new Image(); img.decoding = 'async'
+        img.onload = img.onerror = next
+        img.src = list[i++]
+      }
+      for (let k = 0; k < 4; k++) next() // 同時 4 張，不搶其他請求
+    }
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }
+    const t = setTimeout(() => (w.requestIdleCallback ? w.requestIdleCallback(run, { timeout: 3000 }) : run()), 1200)
+    return () => clearTimeout(t)
+  }, [ready, data])
 
   if (store.status === 'loading' || store.status === 'error') {
     return (
