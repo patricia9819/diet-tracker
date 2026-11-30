@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import type { useStore } from './store'
 import { addDays, fmtDate, parseISO, toISO, todayISO } from './util'
-import { collection, dayFlower, dayTasks, FLOWERS, flowerOf, flowerSrc, GROUPS, spriteStyle, STAGES, stageOf, type Flower } from './garden'
+import { collection, dayFlower, dayTasks, DEX_ORDER, FLOWERS, flowerOf, flowerSrc, GROUPS, spriteStyle, STAGES, stageOf, type Flower } from './garden'
 import WaterPlant, { FlowerSprite } from './WaterPlant'
 import { streak } from './habits'
 import { getSample } from './ai'
@@ -77,7 +77,7 @@ export default function Garden({ store }: { store: Store }) {
       <section className="g-card">
         <h2 className="g-sec">花卉圖鑑<em>已收集 {got.size} / {FLOWERS.length}</em></h2>
         <div className="dex">
-          {FLOWERS.map((f) => (
+          {DEX_ORDER.map((f) => (
             <button key={f.id} className={got.has(f.id) ? '' : 'lock'} onClick={() => setDex(f)}>
               <img src={flowerSrc(f.id, 'p')} alt="" loading="lazy" />
               <span>{got.has(f.id) ? f.name : '？？？'}</span>
