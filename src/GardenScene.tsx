@@ -21,19 +21,28 @@ function rng(seed: string) {
   for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
   return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296
 }
-/** 一叢花：後排 2 株花苞、前面 4–5 株盛開，大小、角度、方向都不同，前後交錯 */
-function clump(date: string) {
+/** 一小叢花：盛開的花 2–4 朵左右排開、前後交錯，後面襯綠葉，偶爾一個花苞。
+ *  朵數依花的外形決定：大朵圓花（牡丹、繡球）2–3 朵、一般 3 朵、細長花（鬱金香、鈴蘭）4 朵 */
+const BIG_BLOOM = new Set(['f00', 'f12', 'f13', 'f18', 'f22', 'f30', 'f46', 'f55', 'f60', 'f41', 'f62'])   // 大朵圓花
+const SLENDER = new Set(['f01', 'f02', 'f08', 'f10', 'f16', 'f25', 'f26', 'f27', 'f29', 'f31', 'f32', 'f33', 'f34', 'f47'])   // 細長或小花
+function clump(date: string, id: string, bw: number) {
   const r = rng(date)
   const stems: { dx: number; dy: number; k: number; rot: number; flip: boolean; st: 2 | 3 | 4 }[] = []
-  const put = (st: 2 | 3 | 4, ring: number, dyBase: number, size: number, ang: number) => {
-    const rad = ring * (0.75 + r() * 0.35)
-    stems.push({ dx: Math.cos(ang) * 64 * rad, dy: dyBase + Math.sin(ang) * 18 * rad, k: size * (0.85 + r() * 0.28), rot: (r() - 0.5) * 12, flip: r() < 0.5, st })
+  const put = (st: 2 | 3 | 4, dx: number, dy: number, k: number) =>
+    stems.push({ dx, dy, k, rot: (r() - 0.5) * 12, flip: r() < 0.5, st })
+  const n = BIG_BLOOM.has(id) ? (r() < 0.5 ? 2 : 3) : SLENDER.has(id) ? 4 : 3
+  const size = n === 4 ? 0.66 : 0.72
+  const gap = bw * size * (n === 4 ? 0.42 : 0.5)       // 相鄰兩朵的間距（約半朵寬，花瓣稍微交疊）
+  // 後面兩片綠葉、偶爾一個花苞
+  put(2, -gap * (n - 1) / 2 - 8 + r() * 6, -10, 0.56 + r() * 0.06)
+  put(2, gap * (n - 1) / 2 + 8 - r() * 6, -9, 0.56 + r() * 0.06)
+  if (r() < 0.45) put(3, (r() - 0.5) * gap, -14, 0.6)
+  // 盛開的花：左右排開，中間的往後一點，兩側的往前，看起來像一小叢
+  for (let i = 0; i < n; i++) {
+    const t = i - (n - 1) / 2
+    const dy = (Math.abs(t) < 0.6 ? -6 : 4) + (r() - 0.5) * 4
+    put(4, t * gap + (r() - 0.5) * gap * 0.25, dy, size * (0.9 + r() * 0.18))
   }
-  // 一小叢：後面 2 片綠葉、偶爾 1 個花苞，前面 2–3 朵盛開的花靠在一起
-  for (let i = 0; i < 2; i++) put(2, 0.55, -6, 0.58, Math.PI + (i - 0.5) * 1.6 + r() * 0.4)
-  if (r() < 0.5) put(3, 0.4, -10, 0.62, Math.PI * (1.2 + r() * 0.6))
-  const n = 2 + (r() < 0.55 ? 1 : 0)
-  for (let i = 0; i < n; i++) put(4, n === 2 ? 0.32 : 0.42, 2, 0.74, (i / n) * Math.PI * 2 + 0.6 + r() * 0.7)
   return stems
 }
 
@@ -149,7 +158,7 @@ export default function GardenScene({ store }: { store: Store }) {
     const label = `${p.f.name}・${fmtDate(p.date).replace(/（.）/, '')} 開花`
     const g = p.f.gsizes
     shadows.push({ key: p.date, x: p.spot.x, y: p.spot.y + 4, s: p.spot.s * 0.9 })
-    const cl = clump(p.date)
+    const cl = clump(p.date, p.f.id, (g ? g[2] : p.f.sizes[4])[0])
     cl.forEach((c, j) => {
       const st = c.st
       const [w, h] = g ? g[st - 2] : p.f.sizes[st]
