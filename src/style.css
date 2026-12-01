@@ -888,7 +888,7 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .record-top { margin: 4px 0 14px; }
 
 /* 點藤蔓：從上方掛點左右擺動幾下再停 */
-@keyframes vineShake0 { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(2.4deg); } 33% { transform: rotate(-2deg); } 51% { transform: rotate(1.3deg); } 69% { transform: rotate(-.7deg); } 86% { transform: rotate(.3deg); } }
-@keyframes vineShake1 { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(2.4deg); } 33% { transform: rotate(-2deg); } 51% { transform: rotate(1.3deg); } 69% { transform: rotate(-.7deg); } 86% { transform: rotate(.3deg); } }
-.scene-wrap .scene-vines.jig0 { animation: vineShake0 1.8s ease-out, vineSway 5.5s ease-in-out 1.8s infinite; }
-.scene-wrap .scene-vines.jig1 { animation: vineShake1 1.8s ease-out, vineSway 5.5s ease-in-out 1.8s infinite; }
+@keyframes vineShake0 { 0%, 100% { transform: rotate(0) skewX(0); } 12% { transform: rotate(4.5deg) skewX(-2deg); } 28% { transform: rotate(-3.8deg) skewX(1.6deg); } 44% { transform: rotate(2.6deg) skewX(-1deg); } 60% { transform: rotate(-1.6deg) skewX(.6deg); } 76% { transform: rotate(.8deg); } 90% { transform: rotate(-.3deg); } }
+@keyframes vineShake1 { 0%, 100% { transform: rotate(0) skewX(0); } 12% { transform: rotate(4.5deg) skewX(-2deg); } 28% { transform: rotate(-3.8deg) skewX(1.6deg); } 44% { transform: rotate(2.6deg) skewX(-1deg); } 60% { transform: rotate(-1.6deg) skewX(.6deg); } 76% { transform: rotate(.8deg); } 90% { transform: rotate(-.3deg); } }
+.scene-wrap .scene-vines.jig0 { animation: vineShake0 2.2s ease-out, vineSway 5.5s ease-in-out 2.2s infinite; }
+.scene-wrap .scene-vines.jig1 { animation: vineShake1 2.2s ease-out, vineSway 5.5s ease-in-out 2.2s infinite; }
