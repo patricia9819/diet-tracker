@@ -138,7 +138,7 @@ export default function WeightView({ store }: { store: Store }) {
                 <Tooltip content={<TrendTip />} cursor={{ stroke: 'var(--muted)', strokeDasharray: '3 3' }} wrapperStyle={{ outline: 'none', zIndex: 5 }} allowEscapeViewBox={{ x: false, y: true }} />
                 {plan && lines.some((l) => l.k === 'kg') && <Line yAxisId="kg" dataKey="plan" name="計劃" type="linear" stroke="var(--muted)" strokeWidth={1.5} strokeDasharray="5 4" dot={false} activeDot={false} connectNulls isAnimationActive={false} />}
                 {lines.map((l) => (
-                  <Line key={l.k} yAxisId={l.k} dataKey={l.k} name={l.label} type="monotone" stroke={l.color} strokeWidth={2} connectNulls
+                  <Line key={l.k} yAxisId={l.k} dataKey={l.k} name={l.label} type="linear" stroke={l.color} strokeWidth={2} connectNulls
                     dot={{ r: 3, fill: 'var(--card)', stroke: l.color, strokeWidth: 1.5 }} activeDot={{ r: 5, fill: l.color, stroke: 'var(--card)', strokeWidth: 2 }} isAnimationActive={false} />
                 ))}
               </LineChart>
