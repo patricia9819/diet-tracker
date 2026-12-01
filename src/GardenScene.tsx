@@ -25,6 +25,7 @@ function rng(seed: string) {
  *  朵數依花的外形決定：大朵圓花（牡丹、繡球）2–3 朵、一般 3 朵、細長花（鬱金香、鈴蘭）4 朵 */
 const BIG_BLOOM = new Set(['f00', 'f12', 'f13', 'f18', 'f22', 'f30', 'f46', 'f55', 'f60', 'f41', 'f62'])   // 大朵圓花
 const SLENDER = new Set(['f01', 'f02', 'f08', 'f10', 'f16', 'f25', 'f26', 'f27', 'f29', 'f31', 'f32', 'f33', 'f34', 'f47'])   // 細長或小花
+const WIDE = new Set(['f14', 'f05', 'f43', 'f53', 'f57', 'f64'])   // 本身就是一大串的花（倒掛金鐘、櫻花…），靠得更緊
 function clump(date: string, id: string, bw: number) {
   const r = rng(date)
   const stems: { dx: number; dy: number; k: number; rot: number; flip: boolean; st: 2 | 3 | 4 }[] = []
@@ -32,15 +33,15 @@ function clump(date: string, id: string, bw: number) {
     stems.push({ dx, dy, k, rot: (r() - 0.5) * 12, flip: r() < 0.5, st })
   const n = BIG_BLOOM.has(id) ? (r() < 0.5 ? 2 : 3) : SLENDER.has(id) ? 4 : 3
   const size = n === 4 ? 0.66 : 0.72
-  const gap = bw * size * (n === 4 ? 0.42 : 0.5)       // 相鄰兩朵的間距（約半朵寬，花瓣稍微交疊）
+  const gap = bw * size * (WIDE.has(id) ? 0.24 : n === 4 ? 0.3 : 0.36)   // 相鄰兩朵至少重疊一半，看起來是一小叢
   // 後面兩片綠葉、偶爾一個花苞
   put(2, -gap * (n - 1) / 2 - 8 + r() * 6, -10, 0.56 + r() * 0.06)
   put(2, gap * (n - 1) / 2 + 8 - r() * 6, -9, 0.56 + r() * 0.06)
   if (r() < 0.45) put(3, (r() - 0.5) * gap, -14, 0.6)
-  // 盛開的花：左右排開，中間的往後一點，兩側的往前，看起來像一小叢
+  // 盛開的花：左右排開、互相重疊，中間在前、兩側在後，看起來像一小叢
   for (let i = 0; i < n; i++) {
     const t = i - (n - 1) / 2
-    const dy = (Math.abs(t) < 0.6 ? -6 : 4) + (r() - 0.5) * 4
+    const dy = (Math.abs(t) < 0.6 ? 5 : -12) + (r() - 0.5) * 3   // 中間的在前、兩側稍後稍高，每一朵的花頭都看得到
     put(4, t * gap + (r() - 0.5) * gap * 0.25, dy, size * (0.9 + r() * 0.18))
   }
   return stems
@@ -172,11 +173,24 @@ export default function GardenScene({ store }: { store: Store }) {
     })
   })
   if (todayFlower && todayStage >= 0) {
-    const useG = todayStage >= 3 && todayFlower.gsizes
-    const [w, h] = useG ? todayFlower.gsizes![todayStage - 2] : todayFlower.sizes[todayStage]
-    const k = todaySpot.s * (todayStage === 0 ? 1.4 : useG ? 0.62 : 0.85)
-    if (todayStage >= 1) shadows.push({ key: 'today', x: todaySpot.x, y: todaySpot.y + 8, s: todaySpot.s * 0.6 })
-    items.push({ key: 'today', group: 'today', f: todayFlower, part: useG ? `g${todayStage}` : String(todayStage), w: w * k, h: h * k, x: todaySpot.x, y: todaySpot.y + 10, rot: 0, flip: false, label: `今天的${todayFlower.name}・${STAGES[todayStage]}`, delay: 0, lead: true, today: true })
+    const tg = todayFlower.gsizes
+    const label = `今天的${todayFlower.name}・${STAGES[todayStage]}`
+    if (todayStage >= 2 && tg) {
+      // 長到花苗以上：跟花圃裡其他花一樣，以一小叢呈現（還沒開的就是一小叢花苞）
+      shadows.push({ key: 'today', x: todaySpot.x, y: todaySpot.y + 4, s: todaySpot.s * 0.9 })
+      const cl = clump(today, todayFlower.id, tg[2][0])
+      cl.forEach((c, j) => {
+        const st = c.st === 4 ? todayStage : Math.min(c.st, todayStage)
+        const [w, h] = tg[st - 2]
+        const k = todaySpot.s * c.k * (1 + c.dy / 160)
+        items.push({ key: `today-${j}`, group: 'today', f: todayFlower, part: `g${st}`, w: w * k, h: h * k, x: todaySpot.x + c.dx * todaySpot.s, y: todaySpot.y + c.dy * todaySpot.s + 6, rot: c.rot, flip: c.flip, label, delay: j * 370, back: c.st < 4, lead: j === cl.length - 1, today: j === cl.length - 1 })
+      })
+    } else {
+      const [w, h] = todayFlower.sizes[todayStage]
+      const k = todaySpot.s * (todayStage === 0 ? 1.4 : 0.85)
+      if (todayStage >= 1) shadows.push({ key: 'today', x: todaySpot.x, y: todaySpot.y + 8, s: todaySpot.s * 0.6 })
+      items.push({ key: 'today', group: 'today', f: todayFlower, part: String(todayStage), w: w * k, h: h * k, x: todaySpot.x, y: todaySpot.y + 10, rot: 0, flip: false, label, delay: 0, lead: true, today: true })
+    }
   }
   items.sort((a, b) => a.y - b.y)
 
