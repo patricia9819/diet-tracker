@@ -29,11 +29,11 @@ function clump(date: string) {
     const rad = ring * (0.75 + r() * 0.35)
     stems.push({ dx: Math.cos(ang) * 64 * rad, dy: dyBase + Math.sin(ang) * 18 * rad, k: size * (0.85 + r() * 0.28), rot: (r() - 0.5) * 12, flip: r() < 0.5, st })
   }
-  // 外圍一圈綠葉打底、後排花苞，再把 5–6 朵盛開的花放在中間偏前
-  for (let i = 0; i < 4; i++) put(2, 1, 2, 0.6, (i / 4) * Math.PI * 2 + r())
-  for (let i = 0; i < 2; i++) put(3, 0.6, -14, 0.6, Math.PI + (i - 0.5) * 1.4 + r() * 0.4)
-  const n = 5 + Math.floor(r() * 2)
-  for (let i = 0; i < n; i++) put(4, i === 0 ? 0 : 0.62, 0, 0.66, (i / n) * Math.PI * 2 + r() * 0.8)
+  // 一小叢：後面 2 片綠葉、偶爾 1 個花苞，前面 2–3 朵盛開的花靠在一起
+  for (let i = 0; i < 2; i++) put(2, 0.55, -6, 0.58, Math.PI + (i - 0.5) * 1.6 + r() * 0.4)
+  if (r() < 0.5) put(3, 0.4, -10, 0.62, Math.PI * (1.2 + r() * 0.6))
+  const n = 2 + (r() < 0.55 ? 1 : 0)
+  for (let i = 0; i < n; i++) put(4, n === 2 ? 0.32 : 0.42, 2, 0.74, (i / n) * Math.PI * 2 + 0.6 + r() * 0.7)
   return stems
 }
 
@@ -61,7 +61,7 @@ function lightAt(m: number) {
 const phaseName = (m: number) => (m < 300 ? '深夜' : m < 420 ? '清晨' : m < 660 ? '早上' : m < 810 ? '中午' : m < 1020 ? '午後' : m < 1110 ? '黃昏' : m < 1260 ? '晚上' : '深夜')
 
 /** 點一下會動的物件（座標是背景圖 1536×1024 的像素） */
-type Fx = 'sun' | 'moon' | 'lampL' | 'lampR' | 'door'
+type Fx = 'sun' | 'moon' | 'lampL' | 'lampR' | 'door' | 'vinesL' | 'vinesR'
 const inEllipse = (x: number, y: number, cx: number, cy: number, rx: number, ry: number) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1
 const inRect = (x: number, y: number, l: number, t: number, r: number, b: number) => x >= l && x <= r && y >= t && y <= b
 const PROPS = propsMeta.props as Record<string, { x: number; y: number; w: number; h: number; ax: number }>
@@ -116,6 +116,8 @@ export default function GardenScene({ store }: { store: Store }) {
       if (inRect(x, y, 276, 212, 366, 350)) return 'lampL'
       if (inRect(x, y, 1392, 326, 1462, 426)) return 'lampR'
       if (inRect(x, y, 962, 295, 1056, 592)) return 'door'
+      if (inRect(x, y, 480, 170, 760, 480)) return 'vinesL'
+      if (inRect(x, y, 1020, 150, 1300, 520)) return 'vinesR'
       return null
     }
     const k = hit()
@@ -146,8 +148,9 @@ export default function GardenScene({ store }: { store: Store }) {
   planted.forEach((p, i) => {
     const label = `${p.f.name}・${fmtDate(p.date).replace(/（.）/, '')} 開花`
     const g = p.f.gsizes
-    shadows.push({ key: p.date, x: p.spot.x, y: p.spot.y + 4, s: p.spot.s * 1.25 })
-    clump(p.date).forEach((c, j) => {
+    shadows.push({ key: p.date, x: p.spot.x, y: p.spot.y + 4, s: p.spot.s * 0.9 })
+    const cl = clump(p.date)
+    cl.forEach((c, j) => {
       const st = c.st
       const [w, h] = g ? g[st - 2] : p.f.sizes[st]
       const depth = 1 + c.dy / 160
@@ -155,7 +158,7 @@ export default function GardenScene({ store }: { store: Store }) {
       items.push({
         key: `${p.date}-${j}`, group: p.date, f: p.f, part: g ? `g${st}` : String(st),
         w: w * k, h: h * k, x: p.spot.x + c.dx * p.spot.s, y: p.spot.y + c.dy * p.spot.s + 6, rot: c.rot, flip: c.flip,
-        label, delay: (i * 530 + j * 370) % 4200, back: st < 4, lead: j === 6
+        label, delay: (i * 530 + j * 370) % 4200, back: st < 4, lead: j === cl.length - 1
       })
     })
   })
@@ -193,8 +196,8 @@ export default function GardenScene({ store }: { store: Store }) {
           {(['lampL', 'lampR'] as const).map((k) => fx[k] ? (
             <span key={fxKey(k) + 'f'} className="lamp-flash" style={{ left: px(k === 'lampL' ? 322 : 1428), top: py(k === 'lampL' ? 292 : 386) }} aria-hidden="true" />
           ) : null)}
-          <img key={hasWisteria ? 'w1' : 'w0'} className={'scene-vines' + (hasWisteria ? ' bloomed' : '')} src={hasWisteria ? 'garden/vines-wisteria.webp' : 'garden/vines.webp'} alt="" draggable={false} style={{ left: px(480), top: py(170), width: px(280), height: py(310) }} />
-          <img key={hasRose ? 'r1' : 'r0'} className={'scene-vines right' + (hasRose ? ' bloomed' : '')} src={hasRose ? 'garden/vines-rose.webp' : 'garden/vines-right.webp'} alt="" draggable={false} style={{ left: px(1020), top: py(150), width: px(280), height: py(370) }} />
+          <img key={hasWisteria ? 'w1' : 'w0'} className={'scene-vines' + (hasWisteria ? ' bloomed' : '') + fxCls('vinesL')} src={hasWisteria ? 'garden/vines-wisteria.webp' : 'garden/vines.webp'} alt="" draggable={false} style={{ left: px(480), top: py(170), width: px(280), height: py(310) }} />
+          <img key={hasRose ? 'r1' : 'r0'} className={'scene-vines right' + (hasRose ? ' bloomed' : '') + fxCls('vinesR')} src={hasRose ? 'garden/vines-rose.webp' : 'garden/vines-right.webp'} alt="" draggable={false} style={{ left: px(1020), top: py(150), width: px(280), height: py(370) }} />
           {sun && <img className={'sun-img' + fxCls('sun')} src="garden/sun.webp" alt="" draggable={false} style={{ left: px(sun.x), top: py(sun.y), opacity: 1 - light.stars }} />}
           {moon && light.stars > 0.2 && <img className={'moon-img' + fxCls('moon')} src="garden/moon.webp" alt="" draggable={false} style={{ left: px(moon.x), top: py(moon.y), opacity: Math.min(1, light.stars * 1.3) }} />}
           <span className="fountain" style={{ left: px(1250), top: py(700) }} aria-hidden="true"><i /><i /><i /></span>
