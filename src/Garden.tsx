@@ -204,7 +204,10 @@ function WeekReview({ store }: { store: Store }) {
   const { data } = store
   const goal = data.profile!.waterGoal ?? 2000
   const today = todayISO()
-  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))
+  // 這週：星期天到星期六
+  const sun = addDays(today, -parseISO(today).getDay())
+  const week = Array.from({ length: 7 }, (_, i) => addDays(sun, i))
+  const days = week.filter((d) => d <= today)
   const blooms = days.filter((d) => stageOf(data.water[d] ?? 0, goal) === 4)
   const waters = days.map((d) => data.water[d] ?? 0).filter((v) => v > 0)
   const avg = waters.length ? waters.reduce((a, b) => a + b, 0) / waters.length : 0
@@ -234,11 +237,19 @@ function WeekReview({ store }: { store: Store }) {
 
   return (
     <section className="g-card layered">
-      <h2 className="g-sec">本週回顧<em>{fmtDate(days[0]).replace(/（.）/, '')} – {fmtDate(today).replace(/（.）/, '')}</em></h2>
-      <div className="bouquet">
-        {blooms.length ? blooms.map((d) => { const f = flowerOf(dayFlower(data, d)); return f ? <FlowerSprite key={d} f={f} stage={4} scale={0.62} soil={false} /> : null })
-          : <p className="g-hint">這週還沒有開花，喝水達標就會開出第一朵。</p>}
+      <h2 className="g-sec">本週回顧<em>{+week[0].slice(5, 7)}/{+week[0].slice(8)} – {+week[6].slice(5, 7)}/{+week[6].slice(8)}</em></h2>
+      <div className="week-row">
+        {week.map((d, i) => {
+          const f = d <= today && stageOf(data.water[d] ?? 0, goal) === 4 ? flowerOf(dayFlower(data, d)) : undefined
+          return (
+            <div key={d} className={'wk-day' + (d === today ? ' today' : '') + (d > today ? ' future' : '')}>
+              <div className="wk-pot">{f ? <span className="wk-flower" style={{ ...spriteStyle(f, 'g4'), aspectRatio: `${(f.gsizes ?? f.sizes.slice(2))[2][0]} / ${(f.gsizes ?? f.sizes.slice(2))[2][1]}` }} title={f.name} /> : <i className="wk-empty" />}</div>
+              <small>{'日一二三四五六'[i]}</small>
+            </div>
+          )
+        })}
       </div>
+      {!blooms.length && <p className="g-hint wk-hint">這週還沒有開花，喝水達標就會開出第一朵。</p>}
       <div className="week">
         <div><small>開了幾朵花</small><b>{blooms.length} / 7 朵</b></div>
         <div><small>平均喝水</small><b>{fmt(avg)} ml</b></div>

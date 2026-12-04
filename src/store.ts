@@ -9,6 +9,14 @@ import { useCap } from './platform'
  * - 其他地方（例如 GitHub Pages）：存在這支手機的瀏覽器。
  */
 const LOCAL_KEY = 'diet-tracker-v1'
+const CACHE_KEY = 'diet-tracker-cache'   // 雲端資料的本機快取（不含照片），打開時先顯示，雲端讀完再更新
+
+function readCache(): AppData | null {
+  try { const raw = localStorage.getItem(CACHE_KEY); return raw ? { ...empty(), ...JSON.parse(raw) } : null } catch { return null }
+}
+function writeCache(d: AppData) {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ...d, photos: {} })) } catch { /* 空間不夠就不快取 */ }
+}
 
 export const empty = (): AppData => ({ version: 1, profile: null, weights: [], logs: [], customFoods: [], water: {}, exercises: [], advice: [], steps: {}, photos: {} })
 
@@ -89,19 +97,24 @@ export function useStore() {
   const queue = useRef<Record<string, Record<string, unknown> | null>>({})
   const busy = useRef<Record<string, boolean>>({})
   const ready = useRef(false)
+  const pending = useRef<((d: AppData) => AppData)[]>([])   // 雲端還沒讀完前的修改，讀完後重新套用
 
   useEffect(() => {
     let cancelled = false
+    // 有快取就先顯示，不用等雲端
+    const cached = readCache()
+    if (cached?.profile) { setData(cached); setStatus('cloud') }
     ;(async () => {
       const [db, user] = await Promise.all([useCap('db'), useCap('user')])
       const id = user ? await user.id().catch(() => null) : null
       if (cancelled) return
       if (!db || !id) {
+        pending.current = []
         setData(loadLocal()); setStatus('local'); ready.current = true
         return
       }
       const c = db.collection('data/users/' + id)
-      const timer = setTimeout(() => !cancelled && setStatus((s) => (s === 'loading' ? 'error' : s)), 12000)
+      const timer = setTimeout(() => !cancelled && !cached?.profile && setStatus((s) => (s === 'loading' ? 'error' : s)), 12000)
       try {
         const snap = await c.get()
         clearTimeout(timer)
@@ -110,7 +123,11 @@ export function useStore() {
         for (const s of snap.docs) if (s.exists) docs[s.id] = s.data()
         for (const [k, v] of Object.entries(docs)) saved.current[k] = JSON.stringify(v)
         col.current = c
-        setData(join(docs))
+        let d = join(docs)
+        for (const fn of pending.current) d = fn(d)
+        pending.current = []
+        setData(d)
+        writeCache(d)
         setStatus('cloud')
         ready.current = true
       } catch {
@@ -147,6 +164,7 @@ export function useStore() {
       return
     }
     if (status !== 'cloud' || !col.current) return
+    writeCache(data)
     const docs = split(data)
     const keys = new Set([...Object.keys(docs), ...Object.keys(saved.current)])
     for (const k of keys) {
@@ -160,7 +178,7 @@ export function useStore() {
     }
   }, [data, status, flush])
 
-  const update = useCallback((fn: (d: AppData) => AppData) => setData((d) => fn(d)), [])
+  const update = useCallback((fn: (d: AppData) => AppData) => { if (!ready.current) pending.current.push(fn); setData((d) => fn(d)) }, [])
   const replace = useCallback((d: AppData) => setData({ ...empty(), ...d }), [])
   return { data, update, replace, status, saveError }
 }

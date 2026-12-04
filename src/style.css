@@ -892,3 +892,14 @@ body:has(.garden-app) { background: var(--gp-bg); }
 @keyframes vineShake1 { 0%, 100% { transform: rotate(0) skewX(0); } 12% { transform: rotate(4.5deg) skewX(-2deg); } 28% { transform: rotate(-3.8deg) skewX(1.6deg); } 44% { transform: rotate(2.6deg) skewX(-1deg); } 60% { transform: rotate(-1.6deg) skewX(.6deg); } 76% { transform: rotate(.8deg); } 90% { transform: rotate(-.3deg); } }
 .scene-wrap .scene-vines.jig0 { animation: vineShake0 2.2s ease-out, vineSway 5.5s ease-in-out 2.2s infinite; }
 .scene-wrap .scene-vines.jig1 { animation: vineShake1 2.2s ease-out, vineSway 5.5s ease-in-out 2.2s infinite; }
+
+/* 本週回顧：星期天到星期六一排 7 格 */
+.week-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 4px 0 12px; }
+.wk-day { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.wk-pot { width: 100%; aspect-ratio: 1 / 1.05; display: flex; align-items: flex-end; justify-content: center; border-radius: 12px 12px 8px 8px; background: radial-gradient(ellipse 60% 18% at 50% 92%, color-mix(in srgb, var(--gp-soil, #c4a982) 55%, transparent), transparent); }
+.wk-flower { display: block; width: 112%; max-height: 112%; flex: none; }
+.wk-empty { width: 8px; height: 8px; border-radius: 50%; background: var(--gp-edge, #d9cdb8); margin-bottom: 18%; }
+.wk-day small { font-size: 11.5px; color: var(--gp-muted, #8a8172); }
+.wk-day.today small { color: var(--gp-ink); font-weight: 600; }
+.wk-day.future { opacity: .45; }
+.wk-hint { margin: -4px 0 10px; text-align: center; }
