@@ -141,7 +141,7 @@ function Calendar({ store, month, setMonth, onPick }: { store: Store; month: str
             <button key={date} className={'d' + (future ? ' future' : '') + (date === today ? ' today' : '') + (st === 4 ? ' bloom' : '') + (st < 0 && !future ? ' empty' : '')}
               disabled={future} onClick={() => onPick(date)} aria-label={`${fmtDate(date)}${f && st >= 0 ? `，${f.name}・${STAGES[st]}` : '，沒有喝水紀錄'}`}>
               <small>{i + 1}</small>
-              {f && st >= 0 && <span className={'cal-spr s' + st} style={{ ...spriteStyle(f, String(st)), aspectRatio: `${f.sizes[st][0]} / ${f.sizes[st][1]}` }} />}
+              {f && st >= 0 && <span className={'cal-spr s' + st} style={{ ...spriteStyle(f, String(st)), aspectRatio: `${f.sizes[st][0]} / ${f.sizes[st][1]}`, ['--r' as string]: f.sizes[st][0] / f.sizes[st][1] }} />}
               {stamped && <span className="mini-stamp" aria-hidden="true" />}
             </button>
           )
@@ -243,7 +243,7 @@ function WeekReview({ store }: { store: Store }) {
           const f = d <= today && stageOf(data.water[d] ?? 0, goal) === 4 ? flowerOf(dayFlower(data, d)) : undefined
           return (
             <div key={d} className={'wk-day' + (d === today ? ' today' : '') + (d > today ? ' future' : '')}>
-              <div className="wk-pot">{f ? <span className="wk-flower" style={{ ...spriteStyle(f, 'g4'), aspectRatio: `${(f.gsizes ?? f.sizes.slice(2))[2][0]} / ${(f.gsizes ?? f.sizes.slice(2))[2][1]}` }} title={f.name} /> : <i className="wk-empty" />}</div>
+              <div className="wk-pot">{f ? <span className="wk-flower" style={{ ...spriteStyle(f, 'g4'), aspectRatio: `${(f.gsizes ?? f.sizes.slice(2))[2][0]} / ${(f.gsizes ?? f.sizes.slice(2))[2][1]}`, ['--r' as string]: (f.gsizes ?? f.sizes.slice(2))[2][0] / (f.gsizes ?? f.sizes.slice(2))[2][1] }} title={f.name} /> : <i className="wk-empty" />}</div>
               <small>{'日一二三四五六'[i]}</small>
             </div>
           )
