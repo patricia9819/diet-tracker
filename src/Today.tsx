@@ -154,8 +154,8 @@ export default function Today({ store, currentKg, goBody, goGarden }: { store: S
                 <img className="thumb ph-img" src={`meals/${m.key}.webp`} alt="" />
                 <span className="meal-name">{m.label}</span>
                 <span className="meal-mini">
-                  {pics.slice(0, pics.length > 3 ? 2 : 3).map((src, i) => <img key={i} src={src} alt="" />)}
-                  {pics.length > 3 && <em>+{pics.length - 2}</em>}
+                  {pics.slice(0, 3).map((src, i) => <img key={i} src={src} alt="" style={{ zIndex: 3 - i }} />)}
+                  {pics.length > 3 && <em>+{pics.length - 3}</em>}
                 </span>
                 <span className="meal-kcal">{items.length ? `${fmt(sub)} kcal` : <em>點此新增</em>}</span>
                 <Icon name="chevron" size={18} className="chev" />
