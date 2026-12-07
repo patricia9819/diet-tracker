@@ -959,3 +959,14 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .g-card.diary .lg.lg-stamp { border-color: #A8ACCF; }
 .g-card.diary { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 2px 0 #E4E6E9, 0 10px 20px rgba(120, 124, 137, .10); }
 .g-card.diary .swipe-note { color: #787C89; }
+
+/* 花園頁：珍珠白＋冰霧藍紫（跟花漾日誌同一組顏色），只換淺色模式 */
+:root:not([data-theme="dark"]) .garden-app {
+  --gp-bg: #FFFFFF; --gp-card: #FFFFFF; --gp-tile: #F3F4F5; --gp-edge: #E4E6E9; --gp-ink: #4E5260; --gp-muted: #787C89;
+  --gp-rose: #C5C8E4; --gp-rose-d: #A8ACCF; --gp-sage: #A8ACCF; --gp-sage-d: #8E92BE; --gp-gold: #C9CBE6; --gp-soil: #D9DCE1;
+  --gp-shadow: rgba(120, 124, 137, .12);
+  background: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .garden-app { --gp-bg: #211c18; background: var(--gp-bg); } }
+:root:not([data-theme="dark"]) body:has(.garden-app) { background: #FFFFFF; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body:has(.garden-app) { background: var(--gp-bg); } }
