@@ -6,7 +6,7 @@ import { useCap } from './platform'
 import { DIETS, type AppData, type DietType, type Profile } from './types'
 import { ACTIVITY_LEVELS, sortedWeights, targets, todayISO } from './util'
 import { badges, headline } from './habits'
-import { Hex, Icon } from './icons'
+import { Icon } from './icons'
 import { PageHead, Sheet } from './ui'
 
 type Store = ReturnType<typeof useStore>
@@ -77,7 +77,7 @@ export default function ProfilePage({ store }: { store: Store }) {
         <div className="hex-row">
           {heads.map((h) => (
             <div className="hex-cell" key={h.name}>
-              <Hex icon={h.icon} got size={60} />
+              <BadgeImg n={h.img} got size={68} />
               <b>{h.name}</b>
               <small>{h.value}</small>
             </div>
@@ -123,6 +123,11 @@ function Avatar() {
   )
 }
 
+/** 徽章圖：達成是彩色、未達成是無色 */
+function BadgeImg({ n, got, size }: { n: number; got: boolean; size: number }) {
+  return <img className={'badge-img' + (got ? ' got' : '')} src={`badges/${got ? 'b' : 'g'}${String(n).padStart(2, '0')}.webp`} width={size} height={size} alt="" loading="lazy" draggable={false} />
+}
+
 function AllBadges({ data }: { data: AppData }) {
   const list = badges(data)
   return (
@@ -131,7 +136,7 @@ function AllBadges({ data }: { data: AppData }) {
       <div className="badge-grid">
         {list.map((b) => (
           <div key={b.name} className={b.got ? 'badge got' : 'badge'}>
-            <Hex icon={b.icon} got={b.got} size={58} />
+            <BadgeImg n={b.img} got={b.got} size={76} />
             <b>{b.name}</b>
             <small>{b.got ? b.desc : b.progress ?? b.desc}</small>
           </div>

@@ -1034,3 +1034,5 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .ds-meters .dm.protein { --dm: #8FA996; } .ds-meters .dm.fat { --dm: #DCC6AD; } .ds-meters .dm.carbs { --dm: #9DB4C6; }
 .ds-meters .dm.water { --dm: #A8ACCF; } .ds-meters .dm.water.great { --dm: #8E96BF; }
 .ds-meters .dm.over { --dm: #D3A092; }
+.badge-img { display: block; margin: 0 auto; filter: drop-shadow(0 3px 5px rgba(65, 72, 85, .12)); }
+.badge-img:not(.got) { opacity: .85; }
