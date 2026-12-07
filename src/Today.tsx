@@ -61,9 +61,9 @@ export default function Today({ store, currentKg, goBody, goGarden }: { store: S
   }
 
   const macros = [
-    { icon: 'bean', name: '蛋白質', v: total.protein, goal: t.protein, tone: 'accent' as const },
-    { icon: 'drop', name: '脂肪', v: total.fat, goal: t.fat, tone: 'blue' as const },
-    { icon: 'wheat', name: '碳水', v: total.carbs, goal: t.carbs, tone: 'blue' as const }
+    { icon: 'bean', name: '蛋白質', v: total.protein, goal: t.protein, tone: 'protein' as const },
+    { icon: 'drop', name: '脂肪', v: total.fat, goal: t.fat, tone: 'fat' as const },
+    { icon: 'wheat', name: '碳水', v: total.carbs, goal: t.carbs, tone: 'carbs' as const }
   ]
 
   // 左右滑動切換日期：往左滑看下一天、往右滑看前一天

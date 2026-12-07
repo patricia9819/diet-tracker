@@ -64,7 +64,7 @@ export function Seg<T extends string | number>({ value, options, onChange, label
   )
 }
 
-export function Bar({ value, max, tone = 'accent' }: { value: number; max: number; tone?: 'accent' | 'blue' | 'bad' }) {
+export function Bar({ value, max, tone = 'accent' }: { value: number; max: number; tone?: 'accent' | 'blue' | 'bad' | 'protein' | 'fat' | 'carbs' }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0
   return <div className="bar-track"><div className={'bar-fill ' + tone} style={{ width: `${pct}%` }} /></div>
 }

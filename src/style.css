@@ -1,16 +1,17 @@
 /* 版面：手機單欄的「生活誌」。米白紙感底、鼠尾草綠為主色、灰藍為輔色；標題與大數字用襯線字，內文用黑體 */
 :root {
-  --bg: #f5f4ef; --card: #fbfaf7; --tile: #eceeea; --surface: #e8ebe5;
-  --text: #2a2d29; --muted: #7c8179; --line: #e1e1da; --track: #e3e5df;
-  --accent: #6b8a63; --accent-2: #4e6a48; --accent-soft: #e1e9dc; --blue: #8ea3ad; --blue-soft: #e2e9eb;
-  --ink: #2e312d; --on-ink: #f5f4ef; --bad: #b2674a; --bad-soft: #f3e3db; --warn: #9a6b1f; --up: #c8453b; --down: #3d8a4f;
-  --alert-bg: #f4ecd8; --alert-fg: #7a5512; --shadow: rgba(40, 52, 36, .07); --scrim: rgba(28, 32, 26, .42);
-  --deco-a: #c9d6c1; --deco-b: #b8c7cd;
-  --art-bg: #ecebe5; --art-light: #fbfaf6; --art-leaf: #b6c2ad; --art-cloth: #e3e2dc; --art-shadow: rgba(60, 64, 56, .14);
+  --bg: #FFFFFF; --card: #FFFFFF; --tile: #F3F4F5; --surface: #F3F4F5;
+  --text: #383D4B; --muted: #7D8190; --line: #E4E6EB; --track: #E7E8EC;
+  --accent: #8E96BF; --accent-2: #686D87; --accent-soft: #E7E7F6; --blue: #9BAEC7; --blue-soft: #EEF2F8;
+  --ink: #383D4B; --on-ink: #FFFFFF; --bad: #CD8975; --bad-soft: #F6E9E4; --warn: #B08A55; --up: #C66F5E; --down: #7FA07A;
+  --alert-bg: #F3F4F5; --alert-fg: #686D87; --shadow: rgba(65, 72, 85, .08); --scrim: rgba(56, 61, 75, .38);
+  --deco-a: #E5EDE7; --deco-b: #E7E7F6;
+  --m-protein: #98AF92; --m-fat: #D2A17D; --m-carbs: #9BAEC7;
+  --art-bg: #F3F4F5; --art-light: #FFFFFF; --art-leaf: #b6c2ad; --art-cloth: #e3e2dc; --art-shadow: rgba(60, 64, 56, .14);
   --art-bowl: #d9d2c6; --art-bowl-2: #bfb6a8; --art-rim: #e8e2d8; --art-yogurt: #faf8f3; --art-granola: #c79a5f; --art-berry: #3d4a6b; --art-berry-hi: #8d9ac0;
   --sky-1: #a9c3d6; --sky-2: #dce8ef; --cloud: #f6f8fa;
   --pot: #c8a690; --pot-rim: #b8937c; --soil: #7d6656; --stem: #6b8a63; --leaf: #8fae84; --leaf-2: #6f9266;
-  --bud: #b9cf9f; --petal: #efc2bb; --core: #e9b65a; --water: #7fa6bd; --water-soft: #dfeaf0;
+  --bud: #b9cf9f; --petal: #efc2bb; --core: #e9b65a; --water: #A3B7D2; --water-soft: #FFFFFF;
   --gs-hedge: #93ad86; --gs-lawn-1: #c9d8b2; --gs-lawn-2: #b4c89d; --gs-lawn-line: #ddead0; --gs-path: #eadcc4; --gs-stone: #faf3e6; --gs-soil-1: #d9c3a0; --gs-soil-2: #c4a982; --gs-bush-1: #87a37a; --gs-bush-2: #a3bb92;
   --gp-bg: #f3eadc; --gp-card: #fbf6ee; --gp-tile: #f1e6d5; --gp-edge: #e4d5bd; --gp-ink: #4b4038; --gp-muted: #9a8a79;
   --gp-rose: #e2a7a2; --gp-rose-d: #c07a75; --gp-sage: #8ea583; --gp-sage-d: #67825e; --gp-gold: #d6ae62; --gp-soil: #d9c6a8; --gp-shadow: rgba(130, 100, 60, .17);
@@ -961,12 +962,60 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .g-card.diary .swipe-note { color: #787C89; }
 
 /* 花園頁：珍珠白＋冰霧藍紫（跟花漾日誌同一組顏色），只換淺色模式 */
+
+/* ── 莫蘭迪＋馬卡龍：飲食頁與全站（淺色模式） ── */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --m-protein: var(--accent); --m-fat: #d9a35b; --m-carbs: var(--blue); } }
+:root[data-theme="dark"] { --m-protein: var(--accent); --m-fat: #d9a35b; --m-carbs: var(--blue); }
+.bar-fill.protein { background: var(--m-protein); } .bar-fill.fat { background: var(--m-fat); } .bar-fill.carbs { background: var(--m-carbs); }
+.macro-name { color: var(--text); }
+.macro-name svg { color: var(--muted); }
+.deco.a { opacity: .9; } .deco.b { opacity: .75; mix-blend-mode: multiply; }
+/* 卡片：白底＋柔和擴散陰影 */
+.meal, .weight-row { box-shadow: 0 4px 14px rgba(65, 72, 85, .06); }
+/* 底部導覽列 */
+.tabs button { color: #858994; }
+.tabs button.on, .garden-app .tabs button.on { color: #8E96BF; }
+
+/* 只在淺色模式套用的莫蘭迪配色（深色模式維持原本） */
+@media (prefers-color-scheme: light) {
 :root:not([data-theme="dark"]) .garden-app {
   --gp-bg: #FFFFFF; --gp-card: #FFFFFF; --gp-tile: #F3F4F5; --gp-edge: #E4E6E9; --gp-ink: #4E5260; --gp-muted: #787C89;
   --gp-rose: #C5C8E4; --gp-rose-d: #A8ACCF; --gp-sage: #A8ACCF; --gp-sage-d: #8E92BE; --gp-gold: #C9CBE6; --gp-soil: #D9DCE1;
   --gp-shadow: rgba(120, 124, 137, .12);
   background: #FFFFFF;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .garden-app { --gp-bg: #211c18; background: var(--gp-bg); } }
 :root:not([data-theme="dark"]) body:has(.garden-app) { background: #FFFFFF; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body:has(.garden-app) { background: var(--gp-bg); } }
+:root:not([data-theme="dark"]) .plant-card.v-food { background: #FFFFFF; box-shadow: 0 8px 24px rgba(65, 72, 85, .12); }
+:root:not([data-theme="dark"]) .plant-card.v-food .plant-title { color: #686D87; }
+:root:not([data-theme="dark"]) .plant-card.v-food .plant-ml b { color: #383D4B; }
+:root:not([data-theme="dark"]) .plant-card.v-food .plant-bar { background: #E7E8EC; }
+:root:not([data-theme="dark"]) .plant-card.v-food .plant-bar span { background: #A3B7D2; }
+:root:not([data-theme="dark"]) .plant-card.v-food .timeline { border-top-color: #C5D1E3; }
+:root:not([data-theme="dark"]) .plant-card.v-food .slot .dot { background: #F4F6F8; color: #B4C5D9; }
+:root:not([data-theme="dark"]) .plant-card.v-food .slot.on .dot { background: #9FB5D2; color: #FFFFFF; }
+:root:not([data-theme="dark"]) .plant-card.v-food .slot.now .dot { box-shadow: 0 0 0 2px #9FB5D2; }
+:root:not([data-theme="dark"]) .plant-card.v-food .wb { background: #F3F4F5; color: #383D4B; box-shadow: 0 2px 0 #E4E6EB; }
+:root:not([data-theme="dark"]) .plant-card.v-food .wb.undo { color: #7D8190; }
+:root:not([data-theme="dark"]) .plant-card.v-food .wb.cup { background: #A3B7D2; color: #FFFFFF; box-shadow: 0 2px 0 #8FA3BF; }
+:root:not([data-theme="dark"]) .tabs { background: #FFFFFF; }
+}
+:root[data-theme="light"] .garden-app {
+  --gp-bg: #FFFFFF; --gp-card: #FFFFFF; --gp-tile: #F3F4F5; --gp-edge: #E4E6E9; --gp-ink: #4E5260; --gp-muted: #787C89;
+  --gp-rose: #C5C8E4; --gp-rose-d: #A8ACCF; --gp-sage: #A8ACCF; --gp-sage-d: #8E92BE; --gp-gold: #C9CBE6; --gp-soil: #D9DCE1;
+  --gp-shadow: rgba(120, 124, 137, .12);
+  background: #FFFFFF;
+}
+:root[data-theme="light"] body:has(.garden-app) { background: #FFFFFF; }
+:root[data-theme="light"] .plant-card.v-food { background: #FFFFFF; box-shadow: 0 8px 24px rgba(65, 72, 85, .12); }
+:root[data-theme="light"] .plant-card.v-food .plant-title { color: #686D87; }
+:root[data-theme="light"] .plant-card.v-food .plant-ml b { color: #383D4B; }
+:root[data-theme="light"] .plant-card.v-food .plant-bar { background: #E7E8EC; }
+:root[data-theme="light"] .plant-card.v-food .plant-bar span { background: #A3B7D2; }
+:root[data-theme="light"] .plant-card.v-food .timeline { border-top-color: #C5D1E3; }
+:root[data-theme="light"] .plant-card.v-food .slot .dot { background: #F4F6F8; color: #B4C5D9; }
+:root[data-theme="light"] .plant-card.v-food .slot.on .dot { background: #9FB5D2; color: #FFFFFF; }
+:root[data-theme="light"] .plant-card.v-food .slot.now .dot { box-shadow: 0 0 0 2px #9FB5D2; }
+:root[data-theme="light"] .plant-card.v-food .wb { background: #F3F4F5; color: #383D4B; box-shadow: 0 2px 0 #E4E6EB; }
+:root[data-theme="light"] .plant-card.v-food .wb.undo { color: #7D8190; }
+:root[data-theme="light"] .plant-card.v-food .wb.cup { background: #A3B7D2; color: #FFFFFF; box-shadow: 0 2px 0 #8FA3BF; }
+:root[data-theme="light"] .tabs { background: #FFFFFF; }
