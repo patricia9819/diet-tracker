@@ -1030,3 +1030,7 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .dm.protein { --dm: var(--m-protein); } .dm.carbs { --dm: var(--m-carbs); } .dm.fat { --dm: var(--m-fat); } .dm.water { --dm: #A3B7D2; }
 .dm.over { --dm: var(--bad); }
 .dm.great { --dm: #7F9CC4; }  /* 喝水超過目標是好事：用較深的霧藍，不用紅色 */
+/* 花漾日誌資訊卡的色條（指定色票） */
+.ds-meters .dm.protein { --dm: #8FA996; } .ds-meters .dm.fat { --dm: #DCC6AD; } .ds-meters .dm.carbs { --dm: #9DB4C6; }
+.ds-meters .dm.water { --dm: #A8ACCF; } .ds-meters .dm.water.great { --dm: #8E96BF; }
+.ds-meters .dm.over { --dm: #D3A092; }
