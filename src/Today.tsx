@@ -3,6 +3,7 @@ import type { useStore } from './store'
 import { MEALS, mealPhotos, type LogEntry, type Meal } from './types'
 import { addDays, r1, sortedWeights, sumLogs, targets, todayISO } from './util'
 import MenuCard from './MenuCard'
+import { FlowerDiary } from './Garden'
 import AddFood from './AddFood'
 import { streak } from './habits'
 import { dayActivity } from './activity'
@@ -181,6 +182,8 @@ export default function Today({ store, currentKg, goBody, goGarden }: { store: S
           )
         })}
       </section>
+
+      <FlowerDiary store={store} />
 
       <MenuCard store={store} date={date} />
 

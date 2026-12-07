@@ -32,7 +32,7 @@ export function DateButton({ value, onChange }: { value: string; onChange: (v: s
   )
 }
 
-export function Sheet({ title, onClose, children, full }: { title: string; onClose: () => void; children: ReactNode; full?: boolean }) {
+export function Sheet({ title, onClose, children, full, pop }: { title: string; onClose: () => void; children: ReactNode; full?: boolean; pop?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -41,8 +41,8 @@ export function Sheet({ title, onClose, children, full }: { title: string; onClo
   }, [onClose])
   // 用 portal 放到最上層，避免被頁面的圖層或底部功能列蓋住
   return createPortal(
-    <div className="sheet-bg" onClick={onClose}>
-      <div className={full ? 'sheet full' : 'sheet'} ref={ref} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
+    <div className={'sheet-bg' + (pop ? ' pop' : '')} onClick={onClose}>
+      <div className={(full ? 'sheet full' : 'sheet') + (pop ? ' pop' : '')} ref={ref} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
         <div className="sheet-head">
           <b>{title}</b>
           <button className="icon-btn" onClick={onClose} aria-label="關閉"><Icon name="close" /></button>

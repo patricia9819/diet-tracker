@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { useStore } from './store'
-import { addDays, fmtDate, parseISO, toISO, todayISO } from './util'
+import { addDays, fmtDate, parseISO, sortedWeights, sumLogs, targets, toISO, todayISO } from './util'
+import { dayActivity } from './activity'
 import { collection, dayFlower, dayTasks, DEX_ORDER, FLOWERS, flowerOf, flowerSrc, GROUPS, spriteStyle, STAGES, stageOf, type Flower } from './garden'
 import WaterPlant, { FlowerSprite } from './WaterPlant'
 import { streak } from './habits'
@@ -17,8 +18,6 @@ export default function Garden({ store }: { store: Store }) {
   const goal = data.profile!.waterGoal ?? 2000
   const today = todayISO()
   const got = useMemo(() => collection(data), [data])
-  const [month, setMonth] = useState(today.slice(0, 7))
-  const [day, setDay] = useState<string | null>(null)
   const [dex, setDex] = useState<Flower | null>(null)
   // 今日花朵與今日任務：可以左右滑動看前後天
   const firstDay = useMemo(() => [...Object.keys(data.water), ...data.logs.map((l) => l.date), ...data.weights.map((w) => w.date)].sort()[0] ?? today, [data, today])
@@ -70,8 +69,6 @@ export default function Garden({ store }: { store: Store }) {
       </section>
       </div>
 
-      <Calendar store={store} month={month} setMonth={setMonth} onPick={setDay} />
-
       <WeekReview store={store} />
 
       <section className="g-card">
@@ -87,9 +84,20 @@ export default function Garden({ store }: { store: Store }) {
         <p className="g-hint">還沒收集的花是灰色剪影。每天第一次澆水時，會優先抽還沒收集過的花。種過紫藤花或玫瑰，溫室兩側的藤蔓也會開花。</p>
       </section>
 
-      {day && <DaySheet store={store} date={day} onClose={() => setDay(null)} />}
       {dex && <DexSheet f={dex} info={got.get(dex.id)} onClose={() => setDex(null)} />}
     </div>
+  )
+}
+
+/** 花漾日誌：小月曆（每天的花）＋點日期看當天的儀表板。放在飲食頁 */
+export function FlowerDiary({ store }: { store: Store }) {
+  const [month, setMonth] = useState(todayISO().slice(0, 7))
+  const [day, setDay] = useState<string | null>(null)
+  return (
+    <>
+      <Calendar store={store} month={month} setMonth={setMonth} onPick={setDay} />
+      {day && <DaySheet store={store} date={day} setDate={(d) => { setDay(d); setMonth(d.slice(0, 7)) }} onClose={() => setDay(null)} />}
+    </>
   )
 }
 
@@ -121,7 +129,7 @@ function Calendar({ store, month, setMonth, onPick }: { store: Store; month: str
   }
   return (
     <section className="g-card">
-      <h2 className="g-sec">花園月曆
+      <h2 className="g-sec">花漾日誌
         <span className="g-month">
           <button onClick={() => shift(-1)} aria-label="上個月"><Icon name="chevronLeft" size={18} /></button>
           {first.getFullYear()} 年 {first.getMonth() + 1} 月
@@ -152,23 +160,82 @@ function Calendar({ store, month, setMonth, onPick }: { store: Store; month: str
   )
 }
 
-function DaySheet({ store, date, onClose }: { store: Store; date: string; onClose: () => void }) {
+/** 數字平滑過渡到新數值 */
+function useTween(target: number, ms = 450) {
+  const [v, setV] = useState(target)
+  const from = useRef(target)
+  useEffect(() => {
+    const start = performance.now(), a = from.current, b = target
+    let raf = 0
+    const step = (t: number) => {
+      const k = Math.min(1, (t - start) / ms), e = 1 - Math.pow(1 - k, 3)
+      const cur = a + (b - a) * e
+      from.current = cur; setV(cur)
+      if (k < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [target, ms])
+  return v
+}
+
+function Meter({ label, icon, value, goal, unit, tone }: { label: string; icon: string; value: number; goal: number; unit: string; tone: string }) {
+  const v = useTween(value)
+  const pct = goal ? Math.min(1.25, value / goal) : 0
+  return (
+    <div className={'dm ' + tone + (value > goal * 1.1 ? ' over' : '')}>
+      <div className="dm-top"><span><Icon name={icon} size={15} />{label}</span><b>{fmt(v)}<small> / {fmt(goal)} {unit}</small></b></div>
+      <div className="dm-bar"><span style={{ width: `${Math.min(100, pct * 100)}%` }} /></div>
+    </div>
+  )
+}
+
+function DaySheet({ store, date, setDate, onClose }: { store: Store; date: string; setDate: (d: string) => void; onClose: () => void }) {
   const { data } = store
-  const goal = data.profile!.waterGoal ?? 2000
+  const p = data.profile!
+  const goal = p.waterGoal ?? 2000
   const water = data.water[date] ?? 0
   const st = stageOf(water, goal)
   const f = flowerOf(dayFlower(data, date))
   const t = dayTasks(data, date)
+  // 當天的熱量與三大營養素（目標依那天以前最近的體重計算，含活動加回）
+  const ws = sortedWeights(data.weights).filter((w) => w.date <= date)
+  const kg = ws[ws.length - 1]?.kg ?? sortedWeights(data.weights)[0]?.kg ?? p.goalWeight
+  const tg = targets(p, kg, data.weights.filter((w) => w.date <= date))
+  const budget = tg.kcal + dayActivity(data, date, kg).bonus
+  const tot = sumLogs(data.logs.filter((l) => l.date === date))
+  const kcal = useTween(tot.kcal)
+  const ring = budget ? Math.min(1, tot.kcal / budget) : 0
+  const ringT = useTween(ring)
+  const today = todayISO()
+  const first = [...Object.keys(data.water), ...data.logs.map((l) => l.date)].sort()[0] ?? today
+  const prev = addDays(date, -1), next = addDays(date, 1)
+  const swipe = useSwipeNav((n) => { const d = addDays(date, n); if (d > today || d < first) return false; setDate(d); return true })
+  const R = 46, C = 2 * Math.PI * R
   return (
-    <Sheet title={fmtDate(date)} onClose={onClose}>
-      <div className="day-sheet">
-        <div className="day-flower">{f && st >= 0 ? <FlowerSprite f={f} stage={st} scale={1.3} /> : <span className="empty-soil">沒有種花</span>}</div>
-        {f && st >= 0 && <><h3>{f.name}</h3><p className="muted">{f.words}・{STAGES[st]}</p></>}
-        <p>喝水 {fmt(water)} / {fmt(goal)} ml</p>
+    <Sheet title={date === today ? `今天・${fmtDate(date)}` : fmtDate(date)} onClose={onClose} pop>
+      <div className="day-sheet" ref={swipe.ref} {...swipe.handlers}>
+        <div className="ds-hero">
+          <div className="day-flower">{f && st >= 0 ? <FlowerSprite key={date} f={f} stage={st} scale={1.05} /> : <span className="empty-soil">沒有種花</span>}</div>
+          <div className="ds-ring">
+            <svg viewBox="0 0 110 110" aria-hidden="true">
+              <circle cx="55" cy="55" r={R} className="rg-track" />
+              <circle cx="55" cy="55" r={R} className={'rg-val' + (tot.kcal > budget * 1.05 ? ' over' : '')} strokeDasharray={C} strokeDashoffset={C * (1 - ringT)} />
+            </svg>
+            <div className="rg-txt"><b>{fmt(kcal)}</b><small>/ {fmt(budget)} 大卡</small></div>
+          </div>
+        </div>
+        {f && st >= 0 ? <p className="ds-name"><b>{f.name}</b><span className="muted">・{STAGES[st]}</span></p> : null}
+        <div className="ds-meters">
+          <Meter label="蛋白質" icon="bean" value={tot.protein} goal={tg.protein} unit="g" tone="accent" />
+          <Meter label="碳水" icon="wheat" value={tot.carbs} goal={tg.carbs} unit="g" tone="blue" />
+          <Meter label="脂肪" icon="drop" value={tot.fat} goal={tg.fat} unit="g" tone="warm" />
+          <Meter label="喝水" icon="drop" value={water} goal={goal} unit="ml" tone="water" />
+        </div>
         <div className="checks small">
           {t.tasks.map((x) => <div key={x.key} className={x.done ? 'ok' : ''}><i>{x.done ? <Icon name="check" size={16} /> : null}</i>{x.label}</div>)}
         </div>
-        {date === todayISO() && <p className="note">今天的花會在「今日花朵」繼續長大。</p>}
+        <div className="ds-nav"><NavArrows label="左右滑動看前後一天" onPrev={prev >= first ? () => swipe.move(-1) : undefined} onNext={next <= today ? () => swipe.move(1) : undefined} /></div>
       </div>
     </Sheet>
   )

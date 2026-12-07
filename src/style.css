@@ -903,3 +903,35 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .wk-day.today small { color: var(--gp-ink); font-weight: 600; }
 .wk-day.future { opacity: .45; }
 .wk-hint { margin: -4px 0 10px; text-align: center; }
+
+/* 花漾日誌：日期儀表板，從略小放大並淡入 */
+.sheet-bg.pop { align-items: center; padding: 16px; animation: scrimIn .25s ease-out; }
+.sheet.pop { border-radius: 22px; max-height: 86dvh; padding-bottom: 18px; animation: popIn .32s cubic-bezier(.2, .9, .3, 1.05) both; }
+@keyframes popIn { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: scale(1); } }
+@keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+.day-sheet { touch-action: pan-y; }
+.ds-nav { display: flex; justify-content: center; margin: -4px 0 6px; }
+.ds-hero { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px; }
+.ds-hero .day-flower { height: 140px; }
+.ds-ring { position: relative; width: 132px; height: 132px; justify-self: center; }
+.ds-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.rg-track { fill: none; stroke: var(--track); stroke-width: 10; }
+.rg-val { fill: none; stroke: var(--accent); stroke-width: 10; stroke-linecap: round; }
+.rg-val.over { stroke: var(--bad); }
+.rg-txt { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.rg-txt b { font-family: var(--serif); font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rg-txt small { font-size: 11.5px; color: var(--muted); }
+.ds-name { text-align: center; margin: 4px 0 10px; }
+.ds-name b { font-family: var(--serif); font-size: 17px; }
+.ds-meters { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.dm-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
+.dm-top span { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+.dm-top b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.dm-top b small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+.dm-bar { height: 8px; border-radius: 99px; background: var(--track); overflow: hidden; margin-top: 4px; }
+.dm-bar span { display: block; height: 100%; border-radius: 99px; background: var(--dm, var(--accent)); transition: width .45s cubic-bezier(.3, .8, .3, 1); }
+.dm.accent { --dm: var(--accent); } .dm.blue { --dm: var(--blue); } .dm.warm { --dm: #d9a35b; } .dm.water { --dm: #7fa7c2; }
+.dm.over { --dm: var(--bad); }
+@media (prefers-reduced-motion: reduce) { .sheet.pop, .sheet-bg.pop { animation: none; } .dm-bar span { transition: none; } }
+.ds-nav { margin: 4px 0 0; }
+.ds-nav .rec-nav > span { font-size: 12px; }
