@@ -147,13 +147,16 @@ export default function Today({ store, currentKg, goBody, goGarden }: { store: S
           const items = dayLogs.filter((l) => l.meal === m.key)
           const sub = Math.round(sumLogs(items).kcal)
           const pics = mealPhotos(data, date, m.key)
-          const thumb = pics[0]
           const isOpen = open === m.key
           return (
             <div className={isOpen ? 'meal open' : 'meal'} key={m.key}>
               <button className="meal-row" onClick={() => (items.length ? setOpen(isOpen ? null : m.key) : setAdding(m.key))} aria-expanded={isOpen}>
-                {thumb ? <span className="thumb-wrap"><img className="thumb" src={thumb} alt="" />{pics.length > 1 && <em className="thumb-n">{pics.length}</em>}</span> : <img className="thumb ph-img" src={`meals/${m.key}.webp`} alt="" />}
+                <img className="thumb ph-img" src={`meals/${m.key}.webp`} alt="" />
                 <span className="meal-name">{m.label}</span>
+                <span className="meal-mini">
+                  {pics.slice(0, pics.length > 3 ? 2 : 3).map((src, i) => <img key={i} src={src} alt="" />)}
+                  {pics.length > 3 && <em>+{pics.length - 2}</em>}
+                </span>
                 <span className="meal-kcal">{items.length ? `${fmt(sub)} kcal` : <em>點此新增</em>}</span>
                 <Icon name="chevron" size={18} className="chev" />
               </button>
