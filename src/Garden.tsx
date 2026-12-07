@@ -128,7 +128,7 @@ function Calendar({ store, month, setMonth, onPick }: { store: Store; month: str
     }
   }
   return (
-    <section className="g-card">
+    <section className="g-card diary">
       <h2 className="g-sec">花漾日誌
         <span className="g-month">
           <button onClick={() => shift(-1)} aria-label="上個月"><Icon name="chevronLeft" size={18} /></button>
@@ -271,8 +271,15 @@ function WeekReview({ store }: { store: Store }) {
   const { data } = store
   const goal = data.profile!.waterGoal ?? 2000
   const today = todayISO()
-  // 這週：星期天到星期六
-  const sun = addDays(today, -parseISO(today).getDay())
+  const [tip, setTip] = useState('')
+  // 這週：星期天到星期六；左右滑動看前後週
+  const [wOff, setWOff] = useState(0)
+  const sun = addDays(addDays(today, -parseISO(today).getDay()), wOff * 7)
+  const firstDay = [...Object.keys(data.water), ...data.logs.map((l) => l.date)].sort()[0] ?? today
+  const wSwipe = useSwipeNav((n) => {
+    if (n > 0 ? wOff >= 0 : addDays(sun, -1) < firstDay) return false
+    setWOff(wOff + n); setTip(''); return true
+  })
   const week = Array.from({ length: 7 }, (_, i) => addDays(sun, i))
   const days = week.filter((d) => d <= today)
   const blooms = days.filter((d) => stageOf(data.water[d] ?? 0, goal) === 4)
@@ -280,7 +287,6 @@ function WeekReview({ store }: { store: Store }) {
   const avg = waters.length ? waters.reduce((a, b) => a + b, 0) / waters.length : 0
   const best = days.reduce<{ d: string; s: number } | null>((b, d) => { const s = data.steps?.[d]?.steps ?? 0; return s > (b?.s ?? 0) ? { d, s } : b }, null)
   const st = streak(data)
-  const [tip, setTip] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
 
@@ -303,8 +309,8 @@ function WeekReview({ store }: { store: Store }) {
   }
 
   return (
-    <section className="g-card layered">
-      <h2 className="g-sec">本週回顧<em>{+week[0].slice(5, 7)}/{+week[0].slice(8)} – {+week[6].slice(5, 7)}/{+week[6].slice(8)}</em></h2>
+    <section className="g-card layered wk-swipe" ref={wSwipe.ref} {...wSwipe.handlers}>
+      <h2 className="g-sec g-sec-nav">{wOff === 0 ? '本週回顧' : '那週回顧'}<NavArrows label={`${+week[0].slice(5, 7)}/${+week[0].slice(8)} – ${+week[6].slice(5, 7)}/${+week[6].slice(8)}`} onPrev={addDays(sun, -1) >= firstDay ? () => wSwipe.move(-1) : undefined} onNext={wOff < 0 ? () => wSwipe.move(1) : undefined} /></h2>
       <div className="week-row">
         {week.map((d, i) => {
           const f = d <= today && stageOf(data.water[d] ?? 0, goal) === 4 ? flowerOf(dayFlower(data, d)) : undefined

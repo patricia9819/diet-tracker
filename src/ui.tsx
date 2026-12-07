@@ -93,7 +93,9 @@ export function useSwipeNav(go: (n: number) => boolean) {
     else el.animate([{ transform: `translateX(${n > 0 ? 32 : -32}px)`, opacity: 0.25 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 240, easing: 'ease-out' })
   }
   const handlers = {
-    onTouchStart: (e: React.TouchEvent) => { touch.current = (e.target as Element).closest('.sheet-bg, button, input') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY } },
+    onTouchStart: (e: React.TouchEvent) => {
+      const tg = e.target as Element, inSheet = !!(e.currentTarget as Element).closest('.sheet-bg')
+      touch.current = tg.closest('button, input') || (!inSheet && tg.closest('.sheet-bg')) ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY } },
     onTouchEnd: (e: React.TouchEvent) => {
       const t = touch.current; touch.current = null
       if (!t) return

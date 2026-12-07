@@ -14,8 +14,8 @@
   --gs-hedge: #93ad86; --gs-lawn-1: #c9d8b2; --gs-lawn-2: #b4c89d; --gs-lawn-line: #ddead0; --gs-path: #eadcc4; --gs-stone: #faf3e6; --gs-soil-1: #d9c3a0; --gs-soil-2: #c4a982; --gs-bush-1: #87a37a; --gs-bush-2: #a3bb92;
   --gp-bg: #f3eadc; --gp-card: #fbf6ee; --gp-tile: #f1e6d5; --gp-edge: #e4d5bd; --gp-ink: #4b4038; --gp-muted: #9a8a79;
   --gp-rose: #e2a7a2; --gp-rose-d: #c07a75; --gp-sage: #8ea583; --gp-sage-d: #67825e; --gp-gold: #d6ae62; --gp-soil: #d9c6a8; --gp-shadow: rgba(130, 100, 60, .17);
-  --serif: "Noto Serif TC", "Songti TC", "Source Han Serif TC", Georgia, serif;
-  --sans: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --serif: "Huninn", "PingFang TC", "Noto Sans TC", sans-serif;
+  --sans: "Huninn", -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -935,3 +935,9 @@ body:has(.garden-app) { background: var(--gp-bg); }
 @media (prefers-reduced-motion: reduce) { .sheet.pop, .sheet-bg.pop { animation: none; } .dm-bar span { transition: none; } }
 .ds-nav { margin: 4px 0 0; }
 .ds-nav .rec-nav > span { font-size: 12px; }
+
+/* 花漾日誌：白底 */
+.g-card.diary { background: #fff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .g-card.diary { background: var(--card); } }
+:root[data-theme="dark"] .g-card.diary { background: var(--card); }
+.wk-swipe { touch-action: pan-y; }
