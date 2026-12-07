@@ -14,7 +14,6 @@ import WaterPlant from './WaterPlant'
 
 type Store = ReturnType<typeof useStore>
 
-const MEAL_ICON: Record<Meal, string> = { breakfast: 'egg', lunch: 'bowl', dinner: 'leaf', snack: 'cup' }
 
 const defaultMeal = (): Meal => {
   const h = new Date().getHours()
@@ -153,7 +152,7 @@ export default function Today({ store, currentKg, goBody, goGarden }: { store: S
           return (
             <div className={isOpen ? 'meal open' : 'meal'} key={m.key}>
               <button className="meal-row" onClick={() => (items.length ? setOpen(isOpen ? null : m.key) : setAdding(m.key))} aria-expanded={isOpen}>
-                {thumb ? <span className="thumb-wrap"><img className="thumb" src={thumb} alt="" />{pics.length > 1 && <em className="thumb-n">{pics.length}</em>}</span> : <span className="thumb ph"><Icon name={MEAL_ICON[m.key]} size={22} /></span>}
+                {thumb ? <span className="thumb-wrap"><img className="thumb" src={thumb} alt="" />{pics.length > 1 && <em className="thumb-n">{pics.length}</em>}</span> : <img className="thumb ph-img" src={`meals/${m.key}.webp`} alt="" />}
                 <span className="meal-name">{m.label}</span>
                 <span className="meal-kcal">{items.length ? `${fmt(sub)} kcal` : <em>點此新增</em>}</span>
                 <Icon name="chevron" size={18} className="chev" />
