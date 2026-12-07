@@ -227,9 +227,9 @@ function DaySheet({ store, date, setDate, onClose }: { store: Store; date: strin
         </div>
         {f && st >= 0 ? <p className="ds-name"><b>{f.name}</b><span className="muted">・{STAGES[st]}</span></p> : null}
         <div className="ds-meters">
-          <Meter label="蛋白質" icon="bean" value={tot.protein} goal={tg.protein} unit="g" tone="accent" />
-          <Meter label="碳水" icon="wheat" value={tot.carbs} goal={tg.carbs} unit="g" tone="blue" />
-          <Meter label="脂肪" icon="drop" value={tot.fat} goal={tg.fat} unit="g" tone="warm" />
+          <Meter label="蛋白質" icon="bean" value={tot.protein} goal={tg.protein} unit="g" tone="protein" />
+          <Meter label="碳水" icon="wheat" value={tot.carbs} goal={tg.carbs} unit="g" tone="carbs" />
+          <Meter label="脂肪" icon="drop" value={tot.fat} goal={tg.fat} unit="g" tone="fat" />
           <Meter label="喝水" icon="drop" value={water} goal={goal} unit="ml" tone="water" />
         </div>
         <div className="checks small">

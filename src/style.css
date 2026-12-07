@@ -998,6 +998,10 @@ body:has(.garden-app) { background: var(--gp-bg); }
 :root:not([data-theme="dark"]) .plant-card.v-food .wb.undo { color: #7D8190; }
 :root:not([data-theme="dark"]) .plant-card.v-food .wb.cup { background: #A3B7D2; color: #FFFFFF; box-shadow: 0 2px 0 #8FA3BF; }
 :root:not([data-theme="dark"]) .tabs { background: #FFFFFF; }
+:root:not([data-theme="dark"]) .checks > div { color: #787C89; }
+:root:not([data-theme="dark"]) .checks i { background: #F3F4F5; box-shadow: inset 0 -2px 0 #E4E6E9; color: #8E96BF; }
+:root:not([data-theme="dark"]) .checks .ok { color: #383D4B; }
+:root:not([data-theme="dark"]) .checks .ok i { background: #E7E7F6; box-shadow: inset 0 -2px 0 #D7D8EB; color: #8E96BF; }
 }
 :root[data-theme="light"] .garden-app {
   --gp-bg: #FFFFFF; --gp-card: #FFFFFF; --gp-tile: #F3F4F5; --gp-edge: #E4E6E9; --gp-ink: #4E5260; --gp-muted: #787C89;
@@ -1019,3 +1023,9 @@ body:has(.garden-app) { background: var(--gp-bg); }
 :root[data-theme="light"] .plant-card.v-food .wb.undo { color: #7D8190; }
 :root[data-theme="light"] .plant-card.v-food .wb.cup { background: #A3B7D2; color: #FFFFFF; box-shadow: 0 2px 0 #8FA3BF; }
 :root[data-theme="light"] .tabs { background: #FFFFFF; }
+:root[data-theme="light"] .checks > div { color: #787C89; }
+:root[data-theme="light"] .checks i { background: #F3F4F5; box-shadow: inset 0 -2px 0 #E4E6E9; color: #8E96BF; }
+:root[data-theme="light"] .checks .ok { color: #383D4B; }
+:root[data-theme="light"] .checks .ok i { background: #E7E7F6; box-shadow: inset 0 -2px 0 #D7D8EB; color: #8E96BF; }
+.dm.protein { --dm: var(--m-protein); } .dm.carbs { --dm: var(--m-carbs); } .dm.fat { --dm: var(--m-fat); } .dm.water { --dm: #A3B7D2; }
+.dm.over { --dm: var(--bad); }
