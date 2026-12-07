@@ -179,11 +179,11 @@ function useTween(target: number, ms = 450) {
   return v
 }
 
-function Meter({ label, icon, value, goal, unit, tone }: { label: string; icon: string; value: number; goal: number; unit: string; tone: string }) {
+function Meter({ label, icon, value, goal, unit, tone, more }: { label: string; icon: string; value: number; goal: number; unit: string; tone: string; more?: boolean }) {
   const v = useTween(value)
   const pct = goal ? Math.min(1.25, value / goal) : 0
   return (
-    <div className={'dm ' + tone + (value > goal * 1.1 ? ' over' : '')}>
+    <div className={'dm ' + tone + (value > goal * 1.1 ? (more ? ' great' : ' over') : '')}>
       <div className="dm-top"><span><Icon name={icon} size={15} />{label}</span><b>{fmt(v)}<small> / {fmt(goal)} {unit}</small></b></div>
       <div className="dm-bar"><span style={{ width: `${Math.min(100, pct * 100)}%` }} /></div>
     </div>
@@ -230,7 +230,7 @@ function DaySheet({ store, date, setDate, onClose }: { store: Store; date: strin
           <Meter label="蛋白質" icon="bean" value={tot.protein} goal={tg.protein} unit="g" tone="protein" />
           <Meter label="碳水" icon="wheat" value={tot.carbs} goal={tg.carbs} unit="g" tone="carbs" />
           <Meter label="脂肪" icon="drop" value={tot.fat} goal={tg.fat} unit="g" tone="fat" />
-          <Meter label="喝水" icon="drop" value={water} goal={goal} unit="ml" tone="water" />
+          <Meter label="喝水" icon="drop" value={water} goal={goal} unit="ml" tone="water" more />
         </div>
         <div className="checks small">
           {t.tasks.map((x) => <div key={x.key} className={x.done ? 'ok' : ''}><i>{x.done ? <Icon name="check" size={16} /> : null}</i>{x.label}</div>)}

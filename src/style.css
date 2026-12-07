@@ -1029,3 +1029,4 @@ body:has(.garden-app) { background: var(--gp-bg); }
 :root[data-theme="light"] .checks .ok i { background: #E7E7F6; box-shadow: inset 0 -2px 0 #D7D8EB; color: #8E96BF; }
 .dm.protein { --dm: var(--m-protein); } .dm.carbs { --dm: var(--m-carbs); } .dm.fat { --dm: var(--m-fat); } .dm.water { --dm: #A3B7D2; }
 .dm.over { --dm: var(--bad); }
+.dm.great { --dm: #7F9CC4; }  /* 喝水超過目標是好事：用較深的霧藍，不用紅色 */
