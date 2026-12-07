@@ -146,10 +146,10 @@ export default function GardenScene({ store }: { store: Store }) {
     return () => clearTimeout(t)
   }, [])
 
-  // 太陽 06:00–18:30，月亮 18:00–06:00（在右上方的天空）
+  // 太陽 06:00–18:30 從花房屋頂後方升起、劃過右上方天空、落到右邊樹後；月亮 18:00–06:00（在右上方的天空）
   const sunP = (m - 360) / 750
   const moonP = ((m - 1080 + 1440) % 1440) / 720
-  const sun = sunP >= 0 && sunP <= 1 ? { x: 980 + 520 * sunP, y: 230 - Math.sin(Math.PI * sunP) * 190 } : null
+  const sun = sunP >= 0 && sunP <= 1 ? { x: 1080 + 360 * sunP, y: 255 - Math.sin(Math.PI * sunP) * 185 } : null
   const moon = moonP >= 0 && moonP <= 1 ? { x: 1250 + 190 * moonP, y: 150 - Math.sin(Math.PI * moonP) * 62 } : null   // 留在右上方的夜空，不壓到溫室屋頂
 
   type Item = { key: string; group: string; f: Flower; part: string; w: number; h: number; x: number; y: number; rot: number; flip: boolean; label: string; delay: number; back?: boolean; lead?: boolean; today?: boolean }
@@ -211,7 +211,7 @@ export default function GardenScene({ store }: { store: Store }) {
             const isBg = k.endsWith('bg')
             return (
               <span key={k} className={isBg ? 'prop' : `prop prop-${k.startsWith('lamp') ? 'lamp' : k}` + fxCls(k as Fx)} aria-hidden="true"
-                style={{ left: px(p.x), top: py(p.y), width: px(p.w), height: py(p.h), zIndex: 1,
+                style={{ left: px(p.x), top: py(p.y), width: px(p.w), height: py(p.h), zIndex: 4,
                   backgroundImage: 'url(garden/props.webp)', backgroundSize: `${(propsMeta.w / p.w) * 100}% ${(propsMeta.h / p.h) * 100}%`,
                   backgroundPosition: `${(p.ax / (propsMeta.w - p.w)) * 100}% 0%` }} />
             )
@@ -222,6 +222,8 @@ export default function GardenScene({ store }: { store: Store }) {
           <img key={hasWisteria ? 'w1' : 'w0'} className={'scene-vines' + (hasWisteria ? ' bloomed' : '') + fxCls('vinesL')} src={hasWisteria ? 'garden/vines-wisteria.webp' : 'garden/vines.webp'} alt="" draggable={false} style={{ left: px(480), top: py(170), width: px(280), height: py(310) }} />
           <img key={hasRose ? 'r1' : 'r0'} className={'scene-vines right' + (hasRose ? ' bloomed' : '') + fxCls('vinesR')} src={hasRose ? 'garden/vines-rose.webp' : 'garden/vines-right.webp'} alt="" draggable={false} style={{ left: px(1020), top: py(150), width: px(280), height: py(370) }} />
           {sun && <img className={'sun-img' + fxCls('sun')} src="garden/sun.webp" alt="" draggable={false} style={{ left: px(sun.x), top: py(sun.y), opacity: 1 - light.stars }} />}
+          {/* 天空前景：花房與樹叢蓋在太陽前面，讓太陽看起來在花房後方的天空 */}
+          {sun && <img className="scene-sky-front" src="garden/sky-front.webp" alt="" draggable={false} style={{ height: py(440) }} />}
           {moon && light.stars > 0.2 && <img className={'moon-img' + fxCls('moon')} src="garden/moon.webp" alt="" draggable={false} style={{ left: px(moon.x), top: py(moon.y), opacity: Math.min(1, light.stars * 1.3) }} />}
           <span className="fountain" style={{ left: px(1250), top: py(700) }} aria-hidden="true"><i /><i /><i /></span>
           {/* 噴水池往下流的水：上層碗邊→下層碗、下層碗邊→水池 */}
@@ -278,7 +280,7 @@ const BACKDROP_LQIP = 'data:image/webp;base64,UklGRigCAABXRUJQVlA4IBwCAABQCwCdAS
 export function gardenAssets(d: AppData): string[] {
   const ids = [...new Set(Object.values(d.garden ?? {}))]
   return [
-    'garden/backdrop.webp', 'garden/sun.webp', 'garden/moon.webp', 'garden/tree-0.webp', 'garden/tree-1.webp', 'garden/tree-2.webp', 'garden/tree-3.webp',
+    'garden/backdrop.webp', 'garden/sun.webp', 'garden/sky-front.webp', 'garden/moon.webp', 'garden/tree-0.webp', 'garden/tree-1.webp', 'garden/tree-2.webp', 'garden/tree-3.webp',
     'garden/vines.webp', 'garden/vines-right.webp',
     ...ids.map((id) => atlasSrc(id, true)),
   ]
