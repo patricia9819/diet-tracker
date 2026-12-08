@@ -14,9 +14,9 @@ import { Bar, PageHead, PlanNote, Sheet } from './ui'
 type Store = ReturnType<typeof useStore>
 type Key = 'kg' | 'fat' | 'muscle'
 const LINES: { k: Key; label: string; unit: string; color: string; band: [number, number]; minSpan: number }[] = [
-  { k: 'kg', label: '體重', unit: 'kg', color: 'var(--accent)', band: [0.66, 0.95], minSpan: 1 },
-  { k: 'fat', label: '體脂', unit: '%', color: 'var(--blue)', band: [0.37, 0.63], minSpan: 1 },
-  { k: 'muscle', label: '肌肉量', unit: 'kg', color: 'var(--warn)', band: [0.06, 0.33], minSpan: 0.6 },
+  { k: 'kg', label: '體重', unit: 'kg', color: '#A8ACCF', band: [0.66, 0.95], minSpan: 1 },
+  { k: 'fat', label: '體脂', unit: '%', color: '#9DBFC5', band: [0.37, 0.63], minSpan: 1 },
+  { k: 'muscle', label: '肌肉量', unit: 'kg', color: '#D4A6B5', band: [0.06, 0.33], minSpan: 0.6 },
 ]
 type Pt = { date: string; kg?: number; fat?: number; muscle?: number; plan?: number }
 
@@ -136,7 +136,7 @@ export default function WeightView({ store }: { store: Store }) {
                   <YAxis key={l.k} yAxisId={l.k} hide domain={bandDomain(series.flatMap((e) => (l.k === 'kg' ? [e.kg, e.plan] : [e[l.k]])).filter((v): v is number => v != null), l.band, l.minSpan)} />
                 ))}
                 <Tooltip content={<TrendTip />} cursor={{ stroke: 'var(--muted)', strokeDasharray: '3 3' }} wrapperStyle={{ outline: 'none', zIndex: 5 }} allowEscapeViewBox={{ x: false, y: true }} />
-                {plan && lines.some((l) => l.k === 'kg') && <Line yAxisId="kg" dataKey="plan" name="計劃" type="linear" stroke="var(--muted)" strokeWidth={1.5} strokeDasharray="5 4" dot={false} activeDot={false} connectNulls isAnimationActive={false} />}
+                {plan && lines.some((l) => l.k === 'kg') && <Line yAxisId="kg" dataKey="plan" name="計劃" type="linear" stroke="#9693A9" strokeWidth={1.5} strokeDasharray="5 4" dot={false} activeDot={false} connectNulls isAnimationActive={false} />}
                 {lines.map((l) => (
                   <Line key={l.k} yAxisId={l.k} dataKey={l.k} name={l.label} type="linear" stroke={l.color} strokeWidth={2} connectNulls
                     dot={{ r: 3, fill: 'var(--card)', stroke: l.color, strokeWidth: 1.5 }} activeDot={{ r: 5, fill: l.color, stroke: 'var(--card)', strokeWidth: 2 }} isAnimationActive={false} />
