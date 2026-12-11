@@ -8,7 +8,7 @@ export const GARMIN_SERVER = 'athletedata'
 const TOOL = 'garmin_get_daily_summaries'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-type Mcp = { callTool(server: string, tool: string, input?: unknown, opts?: unknown): Promise<{ payload?: unknown }> }
+type Mcp = { callTool(server: string, tool: string, input?: unknown, opts?: unknown): Promise<any> }
 
 export type GarminResult = { ok: true; days: Record<string, StepDay> } | { ok: false; code: string; message: string }
 
@@ -36,6 +36,40 @@ const MSG: Record<string, string> = {
   capability_disabled: '這個畫面不能使用連接器。',
 }
 
+/** 把文字裡的 JSON 解析出來（可能前面有說明文字） */
+function parseText(t: string): unknown {
+  try { return JSON.parse(t) } catch { /* 往下找 */ }
+  const i = t.search(/[[{]/)
+  if (i < 0) return undefined
+  try { return JSON.parse(t.slice(i)) } catch { return undefined }
+}
+
+/** 不管回傳包了幾層，都找出含 calendarDate 的每日資料 */
+function findRows(r: any): any[] {
+  const out: any[] = []
+  const seen = new Set<unknown>()
+  const walk = (v: any, depth: number) => {
+    if (v == null || depth > 6 || seen.has(v)) return
+    if (typeof v === 'string') { if (depth < 3 && /calendarDate/.test(v)) walk(parseText(v), depth + 1); return }
+    if (typeof v !== 'object') return
+    seen.add(v)
+    if (Array.isArray(v)) { for (const x of v) walk(x, depth + 1); return }
+    if (typeof v.calendarDate === 'string' && v.steps != null) { out.push(v); return }
+    for (const k of Object.keys(v)) walk(v[k], depth + 1)
+  }
+  walk(r?.payload, 0)
+  if (!out.length) walk(r?.structuredContent, 0)
+  if (!out.length) for (const b of r?.content ?? []) if (b?.type === 'text') walk(b.text, 0)
+  return out
+}
+
+/** 錯誤訊息用：簡短描述回傳長什麼樣子 */
+function describe(r: any): string {
+  const p = r?.payload
+  const kind = Array.isArray(p) ? `陣列 ${p.length} 筆` : p && typeof p === 'object' ? `欄位 ${Object.keys(p).slice(0, 5).join(',')}` : typeof p === 'string' ? `文字「${p.slice(0, 40)}」` : String(typeof p)
+  return kind
+}
+
 /** 讀最近 n 天的 Garmin 步數（含今天，今天是目前累計） */
 export async function fetchGarminSteps(n = 14): Promise<GarminResult> {
   const mcp = await useCap<Mcp>('mcp')
@@ -43,8 +77,7 @@ export async function fetchGarminSteps(n = 14): Promise<GarminResult> {
   const end = todayISO()
   try {
     const r = await mcp.callTool(GARMIN_SERVER, TOOL, { start_date: addDays(end, -(n - 1)), end_date: end, limit: 100 }, { cache: false })
-    const p: any = r.payload
-    const rows: any[] = Array.isArray(p) ? p : Array.isArray(p?.summaries) ? p.summaries : Array.isArray(p?.rows) ? p.rows : []
+    const rows = findRows(r)
     const days: Record<string, StepDay> = {}
     for (const row of rows) {
       const date = typeof row?.calendarDate === 'string' ? row.calendarDate : ''
@@ -53,6 +86,7 @@ export async function fetchGarminSteps(n = 14): Promise<GarminResult> {
       const km = Math.round((Number(row?.distanceInMeters) || 0) / 10) / 100
       days[date] = { steps, ...(km > 0 ? { km } : {}), source: 'garmin' }
     }
+    if (!rows.length) return { ok: false, code: 'parse', message: `Garmin 有回應，但讀不懂資料格式（${describe(r)}），請截圖給我。` }
     return { ok: true, days }
   } catch (e: any) {
     const code = String(e?.code ?? 'upstream_error')

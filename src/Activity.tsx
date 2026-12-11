@@ -31,7 +31,7 @@ export default function Activity({ store }: { store: Store }) {
     setGarmin('busy')
     const r = await fetchGarminSteps(14)
     setGarmin('idle')
-    if (!r.ok) { if (!quiet) toast(r.message); return }
+    if (!r.ok) { if (!quiet || r.code === 'parse') toast(r.message); return }
     const n = Object.keys(r.days).length
     if (n) update((d) => ({ ...d, steps: { ...d.steps, ...r.days } }))
     if (!quiet) toast(n ? `已從 Garmin 同步 ${n} 天步數` : 'Garmin 最近 14 天沒有步數資料')
