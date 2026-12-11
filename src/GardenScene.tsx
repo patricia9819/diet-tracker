@@ -10,7 +10,11 @@ type Store = ReturnType<typeof useStore>
 
 // 場景座標＝插畫像素（1536 × 1024）
 const W = layout.w, H = layout.h
-const SPOTS = layout.spots as { x: number; y: number; s: number }[]
+type Spot = { x: number; y: number; s: number; pool?: boolean }
+const SPOTS = layout.spots as Spot[]
+/** 噴水池的水面：只種白睡蓮 */
+const POOL = (layout.pool as Spot[]).map((p) => ({ ...p, pool: true }))
+const POOL_FLOWER = 'f78'
 const px = (x: number) => `${(x / W) * 100}%`
 const py = (y: number) => `${(y / H) * 100}%`
 
@@ -93,14 +97,17 @@ export default function GardenScene({ store }: { store: Store }) {
   // 紫藤、玫瑰、白玫瑰開花後會爬到溫室兩側的藤蔓上，不再佔花圃的位置
   const blooms = useMemo(() => Object.keys(data.water).filter((d) => d < today && stageOf(data.water[d], goal) === 4 && !VINE_FLOWERS.has(dayFlower(data, d) ?? '')).sort(), [data, goal, today])
   const shown = blooms.slice(-SPOTS.length)
-  const planted = shown.map((d, i) => ({ date: d, f: flowerOf(dayFlower(data, d)), spot: SPOTS[i] })).filter((p): p is { date: string; f: Flower; spot: typeof SPOTS[number] } => !!p.f)
+  // 依序分配位置；白睡蓮種在噴水池水面（水面滿了才種到花圃）
+  let ni = 0, pi = 0
+  const spotFor = (id?: string): Spot => (id === POOL_FLOWER && pi < POOL.length ? POOL[pi++] : SPOTS[Math.min(ni++, SPOTS.length - 1)])
+  const planted = shown.map((d) => ({ date: d, f: flowerOf(dayFlower(data, d)) })).filter((p): p is { date: string; f: Flower } => !!p.f).map((p) => ({ ...p, spot: spotFor(p.f.id) }))
   // 溫室兩側的藤蔓：種過紫藤花就長出紫藤，種過玫瑰／白玫瑰就爬滿玫瑰
   const got = useMemo(() => collection(data), [data])
   const hasWisteria = got.has('f05')
   const hasRose = got.has('f04') || got.has('f21')  // 對應 VINE_FLOWERS
   const todayStage = stageOf(data.water[today] ?? 0, goal)
   const todayFlower = flowerOf(dayFlower(data, today))
-  const todaySpot = SPOTS[Math.min(shown.length, SPOTS.length - 1)]
+  const todaySpot = spotFor(todayFlower?.id)
 
   const [poke, setPoke] = useState<{ key: string; n: number } | null>(null)
   const n = useRef(0)
@@ -158,7 +165,7 @@ export default function GardenScene({ store }: { store: Store }) {
   planted.forEach((p, i) => {
     const label = `${p.f.name}・${fmtDate(p.date).replace(/（.）/, '')} 開花`
     const g = p.f.gsizes
-    shadows.push({ key: p.date, x: p.spot.x, y: p.spot.y + 4, s: p.spot.s * 0.9 })
+    if (!p.spot.pool) shadows.push({ key: p.date, x: p.spot.x, y: p.spot.y + 4, s: p.spot.s * 0.9 })
     const cl = clump(p.date, p.f.id, (g ? g[2] : p.f.sizes[4])[0])
     cl.forEach((c, j) => {
       const st = c.st
@@ -177,7 +184,7 @@ export default function GardenScene({ store }: { store: Store }) {
     const label = `今天的${todayFlower.name}・${STAGES[todayStage]}`
     if (todayStage >= 2 && tg) {
       // 長到花苗以上：跟花圃裡其他花一樣，以一小叢呈現（還沒開的就是一小叢花苞）
-      shadows.push({ key: 'today', x: todaySpot.x, y: todaySpot.y + 4, s: todaySpot.s * 0.9 })
+      if (!todaySpot.pool) shadows.push({ key: 'today', x: todaySpot.x, y: todaySpot.y + 4, s: todaySpot.s * 0.9 })
       const cl = clump(today, todayFlower.id, tg[2][0])
       cl.forEach((c, j) => {
         const st = c.st === 4 ? todayStage : Math.min(c.st, todayStage)
