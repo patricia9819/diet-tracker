@@ -93,8 +93,10 @@ export interface StepDay {
 
 /** Garmin 每日健康數據（athletedata 連接器同步） */
 export interface GarminDay {
-  bb?: { hi?: number; lo?: number; now?: number; chg?: number; drn?: number } // 身體能量指標
+  bb?: { hi?: number; lo?: number; now?: number; chg?: number; drn?: number; wake?: number } // 身體能量指標
   stress?: number // 平均壓力 0–100
+  stressMax?: number
+  stressDur?: { rest?: number; low?: number; med?: number; high?: number } // 分鐘
   im?: number // 熱血時間（分鐘，Garmin 算法：中強度 + 2 × 高強度）
   imMod?: number
   imVig?: number

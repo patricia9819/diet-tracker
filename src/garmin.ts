@@ -39,6 +39,7 @@ const MSG: Record<string, string> = {
 }
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' && isFinite(v) ? v : undefined)
+const mins = (v: unknown): number | undefined => { const n = num(v); return n != null ? Math.round(n / 60) : undefined }
 const pos = (v: unknown): number | undefined => { const n = num(v); return n != null && n > 0 ? n : undefined }
 /** 拿掉 undefined 欄位；整個都空就回傳 undefined */
 function clean<T extends object>(o: T): T | undefined {
@@ -55,7 +56,7 @@ function parseText(t: string): unknown {
 }
 
 /** 不管回傳包了幾層，都找出含 calendarDate 的每日資料 */
-function findRows(r: any, isRow: (v: any) => boolean = (v) => v.steps != null): any[] {
+function findRows(r: any, isRow: (v: any) => boolean = (v) => typeof v.calendarDate === 'string' && v.steps != null): any[] {
   const out: any[] = []
   const seen = new Set<unknown>()
   const walk = (v: any, depth: number) => {
@@ -64,7 +65,13 @@ function findRows(r: any, isRow: (v: any) => boolean = (v) => v.steps != null): 
     if (typeof v !== 'object') return
     seen.add(v)
     if (Array.isArray(v)) { for (const x of v) walk(x, depth + 1); return }
-    if (typeof v.calendarDate === 'string' && isRow(v)) { out.push(v); return }
+    // 精簡格式：{ columns: [...], rows: [[...], ...] }
+    if (Array.isArray(v.columns) && Array.isArray(v.rows)) {
+      const cols: string[] = v.columns.map(String)
+      for (const r of v.rows) if (Array.isArray(r)) { const o = Object.fromEntries(cols.map((c, i) => [c, r[i]])); if (isRow(o)) out.push(o) }
+      return
+    }
+    if (isRow(v)) { out.push(v); return }
     for (const k of Object.keys(v)) walk(v[k], depth + 1)
   }
   walk(r?.payload, 0)
@@ -80,13 +87,13 @@ function describe(r: any): string {
   return kind
 }
 
-/** 讀最近 n 天的 Garmin 步數（含今天，今天是目前累計） */
+/** 讀最近 n 天的 Garmin 數據（含今天，今天是目前累計） */
 export async function fetchGarminSteps(n = 14): Promise<GarminResult> {
   const mcp = await useCap<Mcp>('mcp')
   if (!mcp) return { ok: false, code: 'not_granted', message: '請在 claude.ai 開啟這個 App 才能同步 Garmin。' }
   const end = todayISO()
   try {
-    const r = await mcp.callTool(GARMIN_SERVER, TOOL, { start_date: addDays(end, -(n - 1)), end_date: end, limit: 100 }, { cache: false })
+    const r = await mcp.callTool(GARMIN_SERVER, TOOL, { start_date: addDays(end, -(n - 1)), end_date: end, limit: 500 }, { cache: false })
     const rows = findRows(r)
     const days: Record<string, StepDay> = {}
     const health: Record<string, GarminDay> = {}
@@ -97,8 +104,10 @@ export async function fetchGarminSteps(n = 14): Promise<GarminResult> {
       const km = Math.round((num(row.distanceInMeters) ?? 0) / 10) / 100
       if (steps > 0) days[date] = { steps, ...(km > 0 ? { km } : {}), source: 'garmin' }
       const g = clean<GarminDay>({
-        bb: clean({ hi: num(row.bodyBatteryHighestValue), lo: num(row.bodyBatteryLowestValue), now: num(row.bodyBatteryLatestValue), chg: num(row.bodyBatteryChargedValue), drn: num(row.bodyBatteryDrainedValue) }),
+        bb: clean({ hi: num(row.bodyBatteryHighestValue), lo: num(row.bodyBatteryLowestValue), now: num(row.bodyBatteryLatestValue), chg: num(row.bodyBatteryChargedValue), drn: num(row.bodyBatteryDrainedValue), wake: num(row.bodyBatteryAtWakeTime) }),
         stress: pos(row.averageStressLevel),
+        stressMax: pos(row.maxStressLevel),
+        stressDur: clean({ rest: mins(row.restStressDurationInSeconds), low: mins(row.lowStressDurationInSeconds), med: mins(row.mediumStressDurationInSeconds), high: mins(row.highStressDurationInSeconds) }),
         im: num(row.intensity_minutes) ?? (num(row.moderateIntensityDurationInSeconds) != null ? Math.round((num(row.moderateIntensityDurationInSeconds)! + 2 * (num(row.vigorousIntensityDurationInSeconds) ?? 0)) / 60) : undefined),
         imMod: num(row.moderate_minutes),
         imVig: num(row.vigorous_minutes),
@@ -111,20 +120,30 @@ export async function fetchGarminSteps(n = 14): Promise<GarminResult> {
     // 睡眠另外一支工具；失敗不影響步數
     let sleepError: string | undefined
     try {
-      const sr = await mcp.callTool(GARMIN_SERVER, SLEEP_TOOL, { start_date: addDays(end, -(n - 1)), end_date: end, limit: 100 }, { cache: false })
-      for (const row of findRows(sr, (v) => v.overallSleepScore != null || v.deepSleepDurationInSeconds != null)) {
-        const date = String(row.calendarDate)
+      const sr = await mcp.callTool(GARMIN_SERVER, SLEEP_TOOL, { start_date: addDays(end, -(n - 1)), end_date: end, limit: 500 }, { cache: false })
+      const isSleep = (v: any) => typeof (v.calendarDate ?? v.woke) === 'string' && (v.overallSleepScore != null || v.deepSleepDurationInSeconds != null || v.asleep_min != null || v.score != null)
+      const nights: Record<string, NonNullable<GarminDay['sleep']>> = {}
+      for (const row of findRows(sr, isSleep)) {
+        const date = String(row.calendarDate ?? row.woke)
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue
-        const m = (k: string) => (num(row[k]) != null ? Math.round(num(row[k])! / 60) : undefined)
-        const deep = m('deepSleepDurationInSeconds'), light = m('lightSleepDurationInSeconds'), rem = m('remSleepInSeconds')
-        const sleep = clean({
-          score: pos(row.overallSleepScore?.value ?? row.overallSleepScore),
-          q: typeof row.overallSleepScore?.qualifierKey === 'string' ? row.overallSleepScore.qualifierKey : undefined,
-          min: deep != null || light != null || rem != null ? (deep ?? 0) + (light ?? 0) + (rem ?? 0) : m('durationInSeconds'),
-          deep, light, rem, awake: m('awakeDurationInSeconds'),
-        })
-        if (sleep) health[date] = { ...health[date], sleep }
+        const compact = row.asleep_min !== undefined || row.deep_min !== undefined
+        const deep = compact ? num(row.deep_min) : mins(row.deepSleepDurationInSeconds)
+        const light = compact ? num(row.light_min) : mins(row.lightSleepDurationInSeconds)
+        const rem = compact ? num(row.rem_min) : mins(row.remSleepInSeconds)
+        const awake = compact ? num(row.awake_min) : mins(row.awakeDurationInSeconds)
+        const asleep = compact ? num(row.asleep_min) : deep != null || light != null || rem != null ? (deep ?? 0) + (light ?? 0) + (rem ?? 0) : mins(row.durationInSeconds)
+        const score = pos(row.overallSleepScore?.value ?? row.overallSleepScore ?? row.score)
+        const q = typeof row.overallSleepScore?.qualifierKey === 'string' ? row.overallSleepScore.qualifierKey : undefined
+        const prev = nights[date]
+        // 同一晚分成幾段（stretch）時加總
+        const add = (a?: number, b?: number) => (a == null && b == null ? undefined : (a ?? 0) + (b ?? 0))
+        nights[date] = clean({
+          score: prev?.score != null && score != null ? Math.max(prev.score, score) : prev?.score ?? score,
+          q: prev?.q ?? q,
+          min: add(prev?.min, asleep), deep: add(prev?.deep, deep), light: add(prev?.light, light), rem: add(prev?.rem, rem), awake: add(prev?.awake, awake),
+        }) ?? {}
       }
+      for (const [date, sleep] of Object.entries(nights)) if (Object.keys(sleep).length) health[date] = { ...health[date], sleep }
     } catch (e: any) {
       sleepError = MSG[String(e?.code)] ?? '睡眠資料暫時讀不到'
     }
@@ -134,4 +153,26 @@ export async function fetchGarminSteps(n = 14): Promise<GarminResult> {
     const message = MSG[code] ?? (code === 'tool_error' ? `Garmin 回應錯誤：${String(e?.message ?? '').slice(0, 120)}` : '同步失敗，請稍後再試。')
     return { ok: false, code, message }
   }
+}
+
+export type Stage = 'deep' | 'light' | 'rem' | 'awake'
+export interface SleepStages { segs: { st: Stage; s: number; e: number }[]; offset: number } // s/e 是 UTC 秒，offset 是當地時差秒數
+
+/** 讀某一晚（起床日期）的睡眠階段時間軸 */
+export async function fetchSleepStages(date: string): Promise<SleepStages | null> {
+  const mcp = await useCap<Mcp>('mcp')
+  if (!mcp) return null
+  try {
+    const r = await mcp.callTool(GARMIN_SERVER, SLEEP_TOOL, { start_date: date, end_date: date, include_stage_timeline: true }, { cache: { staleTime: 3600000, gcTime: 86400000 } })
+    const rows = findRows(r, (v) => typeof v.calendarDate === 'string' && v.sleepLevelsMap != null).filter((x) => x.calendarDate === date)
+    const segs: SleepStages['segs'] = []
+    let offset = 0
+    for (const row of rows) {
+      offset = num(row.startTimeOffsetInSeconds) ?? offset
+      for (const st of ['deep', 'light', 'rem', 'awake'] as Stage[])
+        for (const x of row.sleepLevelsMap?.[st] ?? []) { const s = num(x?.startTimeInSeconds), e = num(x?.endTimeInSeconds); if (s != null && e != null && e > s) segs.push({ st, s, e }) }
+    }
+    segs.sort((a, b) => a.s - b.s)
+    return segs.length ? { segs, offset } : null
+  } catch { return null }
 }

@@ -1047,16 +1047,52 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .thumb.ph-img { object-fit: contain; background: none; border-radius: 0; filter: drop-shadow(0 2px 4px rgba(65, 72, 85, .12)); }
 
 /* Garmin 健康數據 */
-.gm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.gm-tile { background: var(--tile); border-radius: 14px; padding: 12px 12px 10px; min-width: 0; }
+.gm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; touch-action: pan-y; }
+.gm-tile { background: var(--tile); border-radius: 14px; padding: 12px 12px 10px; min-width: 0; text-align: left; color: var(--text); font: inherit; display: block; width: 100%; }
+.gm-tile:active { transform: scale(.98); }
 .gm-tile small { display: block; color: var(--muted); font-size: 12px; }
 .gm-tile b { display: block; font-size: 24px; font-weight: 600; margin-top: 2px; line-height: 1.2; }
 .gm-tile b span { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 4px; }
 .gm-tile p { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; white-space: pre-line; }
 .gm-bar { display: block; height: 5px; border-radius: 3px; background: var(--track); margin-top: 6px; overflow: hidden; }
+.gm-bar.lg { height: 8px; border-radius: 4px; margin-top: 12px; }
 .gm-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
 .gm-sleep .gm-bar > i { background: #A8ACCF; }
 .gm-stress .gm-bar > i { background: #D4A6B5; }
 .gm-im .gm-bar > i { background: #9DBFC5; }
 .gm-bb .gm-bar > i { background: var(--m-protein); }
+.gm-spark { display: block; width: 100%; height: 30px; margin-top: 4px; }
 .gm-note { font-size: 11.5px; color: var(--muted); margin: 10px 2px 0; line-height: 1.5; }
+.gm-chart { height: 220px; margin-top: 12px; }
+.gm-legend { font-size: 11.5px; color: var(--muted); margin: 6px 2px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.gm-legend i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: -6px; }
+.gm-sum { margin-top: 12px; }
+.gm-sum b { font-size: 17px; }
+.chart-tip { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; font-size: 12px; box-shadow: 0 4px 14px var(--shadow); line-height: 1.5; }
+.chart-tip b { display: block; font-size: 12px; }
+.gm-day { margin-top: 14px; }
+.gm-big { display: flex; align-items: baseline; gap: 8px; }
+.gm-big b { font-size: 40px; font-weight: 600; line-height: 1; }
+.gm-big span { color: var(--muted); font-size: 13px; }
+.gm-scale { position: relative; height: 12px; border-radius: 6px; background: var(--track); margin: 44px 16px 0; }
+.gm-band { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: #98AF92; opacity: .55; }
+.gm-scale.hr .gm-band { background: #D4A6B5; }
+.gm-mark { position: absolute; top: -34px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--muted); }
+.gm-mark em { font-style: normal; font-weight: 600; color: var(--text); font-size: 13px; }
+.gm-mark::after { content: ""; width: 2px; height: 22px; background: var(--text); opacity: .55; margin-top: 1px; }
+.gm-mark.up { top: 14px; flex-direction: column-reverse; }
+.gm-mark.up::after { margin: 0 0 1px; height: 8px; }
+.gm-scale-ax { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin: 6px 16px 0; }
+.gm-scale + .gm-scale-ax { margin-top: 36px; }
+.gm-stack { display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin-top: 16px; background: var(--track); }
+.gm-stack i { display: block; height: 100%; }
+.gm-rows { margin-top: 12px; display: grid; gap: 8px; font-size: 13.5px; }
+.gm-rows div { display: flex; align-items: center; gap: 8px; }
+.gm-rows i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.gm-rows b { margin-left: auto; font-weight: 600; }
+.gm-hyp { margin-top: 16px; display: grid; gap: 4px; }
+.gm-hyp-row { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 6px; }
+.gm-hyp-row small { font-size: 11px; color: var(--muted); }
+.gm-hyp-row div { position: relative; height: 16px; background: var(--tile); border-radius: 4px; }
+.gm-hyp-row i { position: absolute; top: 2px; bottom: 2px; border-radius: 2px; }
+.gm-scale-ax.hyp { margin-left: 44px; margin-top: 2px; }
