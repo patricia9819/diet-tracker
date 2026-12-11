@@ -91,6 +91,18 @@ export interface StepDay {
   source: 'screenshot' | 'manual' | 'garmin'
 }
 
+/** Garmin 每日健康數據（athletedata 連接器同步） */
+export interface GarminDay {
+  bb?: { hi?: number; lo?: number; now?: number; chg?: number; drn?: number } // 身體能量指標
+  stress?: number // 平均壓力 0–100
+  im?: number // 熱血時間（分鐘，Garmin 算法：中強度 + 2 × 高強度）
+  imMod?: number
+  imVig?: number
+  hr?: { rest?: number; avg?: number; max?: number; min?: number }
+  kcal?: { active?: number; bmr?: number } // 活動消耗、基礎代謝
+  sleep?: { score?: number; q?: string; min?: number; deep?: number; light?: number; rem?: number; awake?: number } // 分鐘；日期是起床那天
+}
+
 export interface AdviceTip {
   icon: string
   text: string
@@ -125,6 +137,7 @@ export interface AppData {
   advice: Advice[]
   steps: Record<string, StepDay> // date -> 步數
   waterLog?: Record<string, [number, number][]> // date -> [當天第幾分鐘, ml]，畫喝水時間軸用
+  garmin?: Record<string, GarminDay> // date -> Garmin 健康數據
   garden?: Record<string, string> // date -> 當天抽到的花（flowers/manifest.json 的 id）
   photos: Record<string, Partial<Record<Meal, string | string[]>>> // date -> 每餐的照片縮圖（data URL）
 }

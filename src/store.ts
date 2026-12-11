@@ -26,7 +26,7 @@ function split(d: AppData): Docs {
   const docs: Docs = { main: { profile: d.profile, customFoods: d.customFoods, advice: d.advice } }
   const m = (date: string) => {
     const k = 'm-' + date.slice(0, 7)
-    return (docs[k] ??= { logs: [], weights: [], water: {}, exercises: [], steps: {}, waterLog: {}, garden: {} }) as { logs: unknown[]; weights: unknown[]; water: Record<string, number>; exercises: unknown[]; steps: Record<string, unknown>; waterLog: Record<string, unknown>; garden: Record<string, string> }
+    return (docs[k] ??= { logs: [], weights: [], water: {}, exercises: [], steps: {}, waterLog: {}, garden: {} }) as { logs: unknown[]; weights: unknown[]; water: Record<string, number>; exercises: unknown[]; steps: Record<string, unknown>; waterLog: Record<string, unknown>; garden: Record<string, string>; garmin?: Record<string, unknown> }
   }
   for (const l of d.logs) m(l.date).logs.push(l)
   for (const w of d.weights) m(w.date).weights.push(w)
@@ -35,6 +35,7 @@ function split(d: AppData): Docs {
   for (const [date, st] of Object.entries(d.steps ?? {})) m(date).steps[date] = st
   for (const [date, wl] of Object.entries(d.waterLog ?? {})) if (wl.length) m(date).waterLog[date] = wl
   for (const [date, f] of Object.entries(d.garden ?? {})) m(date).garden[date] = f
+  for (const [date, g] of Object.entries(d.garmin ?? {})) { const mm = m(date); (mm.garmin ??= {})[date] = g }
   // 餐點縮圖一天一份文件，避免每月文件太大
   // 照片一餐一份文件（p-日期-餐別），避免單一文件太大
   for (const [date, ph] of Object.entries(d.photos ?? {}))
@@ -72,6 +73,7 @@ function join(docs: Docs): AppData {
     Object.assign(d.steps, m.steps ?? {})
     d.waterLog = { ...d.waterLog, ...(m.waterLog ?? {}) }
     d.garden = { ...d.garden, ...(m.garden ?? {}) }
+    if (m.garmin) d.garmin = { ...d.garmin, ...m.garmin }
   }
   return d
 }

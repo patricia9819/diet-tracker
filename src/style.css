@@ -1045,3 +1045,18 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .badge-img { display: block; margin: 0 auto; filter: drop-shadow(0 3px 5px rgba(65, 72, 85, .12)); }
 .badge-img:not(.got) { opacity: .85; }
 .thumb.ph-img { object-fit: contain; background: none; border-radius: 0; filter: drop-shadow(0 2px 4px rgba(65, 72, 85, .12)); }
+
+/* Garmin 健康數據 */
+.gm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gm-tile { background: var(--tile); border-radius: 14px; padding: 12px 12px 10px; min-width: 0; }
+.gm-tile small { display: block; color: var(--muted); font-size: 12px; }
+.gm-tile b { display: block; font-size: 24px; font-weight: 600; margin-top: 2px; line-height: 1.2; }
+.gm-tile b span { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 4px; }
+.gm-tile p { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; white-space: pre-line; }
+.gm-bar { display: block; height: 5px; border-radius: 3px; background: var(--track); margin-top: 6px; overflow: hidden; }
+.gm-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.gm-sleep .gm-bar > i { background: #A8ACCF; }
+.gm-stress .gm-bar > i { background: #D4A6B5; }
+.gm-im .gm-bar > i { background: #9DBFC5; }
+.gm-bb .gm-bar > i { background: var(--m-protein); }
+.gm-note { font-size: 11.5px; color: var(--muted); margin: 10px 2px 0; line-height: 1.5; }

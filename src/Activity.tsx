@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchGarminSteps, garminAvailable, garminGranted } from './garmin'
 import type { useStore } from './store'
+import type { GarminDay } from './types'
 import { ACTIVITIES } from './exercise-data'
 import { addDays, fmtDate, parseISO, sortedWeights, todayISO, uid } from './util'
 import { dayActivity, STEP_BASELINE } from './activity'
@@ -32,9 +33,9 @@ export default function Activity({ store }: { store: Store }) {
     const r = await fetchGarminSteps(14)
     setGarmin('idle')
     if (!r.ok) { if (!quiet || r.code === 'parse') toast(r.message); return }
-    const n = Object.keys(r.days).length
-    if (n) update((d) => ({ ...d, steps: { ...d.steps, ...r.days } }))
-    if (!quiet) toast(n ? `已從 Garmin 同步 ${n} 天步數` : 'Garmin 最近 14 天沒有步數資料')
+    const n = new Set([...Object.keys(r.days), ...Object.keys(r.health)]).size
+    if (n) update((d) => ({ ...d, steps: { ...d.steps, ...r.days }, garmin: { ...d.garmin, ...r.health } }))
+    if (!quiet) toast(n ? `已從 Garmin 同步 ${n} 天資料${r.sleepError ? `（${r.sleepError}）` : ''}` : 'Garmin 最近 14 天沒有資料')
   }
   useEffect(() => {
     let live = true
@@ -113,7 +114,7 @@ export default function Activity({ store }: { store: Store }) {
       </section>
 
       {garmin !== 'off' && (
-        <button className="btn-soft garmin-sync" disabled={garmin === 'busy'} onClick={() => { syncedOnce = true; syncGarmin() }}><Icon name="download" size={18} />{garmin === 'busy' ? '同步中…' : '從 Garmin 同步步數'}</button>
+        <button className="btn-soft garmin-sync" disabled={garmin === 'busy'} onClick={() => { syncedOnce = true; syncGarmin() }}><Icon name="download" size={18} />{garmin === 'busy' ? '同步中…' : '從 Garmin 同步'}</button>
       )}
       <div className="btn-pair">
         <button className="btn-soft" onClick={() => setSheet('import')}><Icon name="image" size={18} />匯入步數</button>
@@ -145,6 +146,8 @@ export default function Activity({ store }: { store: Store }) {
         {!st && !exs.length && <p className="empty">還沒有紀錄。用健康 App 或 Garmin 的截圖、螢幕錄影匯入最快。</p>}
       </section>
 
+      {data.garmin && <GarminCard all={data.garmin} date={date} />}
+
       <section className="block">
         <h2 className="sec">活動統計</h2>
         <Seg label="統計區間" value={range} onChange={(v) => { setRange(v); setOffset(0); setTip(null) }} options={[{ v: 'week', label: '本週' }, { v: 'month', label: '本月' }, { v: 'quarter', label: '近三月' }]} />
@@ -171,6 +174,43 @@ export default function Activity({ store }: { store: Store }) {
 }
 
 /** 背景的葉影裝飾 */
+const QUAL: Record<string, string> = { EXCELLENT: '極佳', GOOD: '良好', FAIR: '尚可', POOR: '較差' }
+const stressLabel = (v: number) => (v <= 25 ? '休息' : v <= 50 ? '低' : v <= 75 ? '中' : '高')
+const hm = (min: number) => `${Math.floor(min / 60)} 小時 ${String(min % 60).padStart(2, '0')} 分`
+
+/** Garmin 健康數據（身體能量、睡眠、壓力、熱血時間、心率、卡路里） */
+function GarminCard({ all, date }: { all: Record<string, GarminDay>; date: string }) {
+  const g = all[date]
+  // 熱血時間是週目標（週一到週日，150 分鐘）
+  const dow = (parseISO(date).getDay() + 6) % 7
+  const week = Array.from({ length: dow + 1 }, (_, i) => all[addDays(date, i - dow)]?.im ?? 0).reduce((s, v) => s + v, 0)
+  const tiles: { k: string; label: string; v: string; unit?: string; sub?: string; bar?: number }[] = []
+  if (g?.bb && (g.bb.hi != null || g.bb.now != null)) tiles.push({ k: 'bb', label: '身體能量指標', v: String(g.bb.now ?? g.bb.hi), sub: [g.bb.hi != null && `最高 ${g.bb.hi}`, g.bb.lo != null && `最低 ${g.bb.lo}`].filter(Boolean).join('・') + (g.bb.chg != null ? `\n充電 +${g.bb.chg}・消耗 −${g.bb.drn ?? 0}` : ''), bar: (g.bb.now ?? g.bb.hi ?? 0) / 100 })
+  if (g?.sleep) tiles.push({ k: 'sleep', label: '睡眠分數', v: g.sleep.score != null ? String(g.sleep.score) : '—', unit: g.sleep.q ? QUAL[g.sleep.q] ?? '' : '', sub: [g.sleep.min ? hm(g.sleep.min) : '', g.sleep.deep != null ? `深眠 ${hm(g.sleep.deep).replace(' 小時 ', ':').replace(' 分', '')}・REM ${hm(g.sleep.rem ?? 0).replace(' 小時 ', ':').replace(' 分', '')}` : ''].filter(Boolean).join('\n'), bar: (g.sleep.score ?? 0) / 100 })
+  if (g?.stress != null) tiles.push({ k: 'stress', label: '平均壓力', v: String(g.stress), unit: stressLabel(g.stress), sub: '0–25 休息・26–50 低\n51–75 中・76–100 高', bar: g.stress / 100 })
+  if (g?.im != null) tiles.push({ k: 'im', label: '熱血時間', v: String(g.im), unit: '分鐘', sub: `本週 ${week} / 150 分鐘${g.imVig ? `\n中強度 ${g.imMod ?? 0}・高強度 ${g.imVig}` : ''}`, bar: Math.min(1, week / 150) })
+  if (g?.hr && (g.hr.rest || g.hr.avg)) tiles.push({ k: 'hr', label: '心率', v: String(g.hr.rest ?? g.hr.avg), unit: 'bpm', sub: [g.hr.rest && '靜止心率', [g.hr.avg && `平均 ${g.hr.avg}`, g.hr.max && `最高 ${g.hr.max}`].filter(Boolean).join('・')].filter(Boolean).join('\n') })
+  if (g?.kcal && (g.kcal.active != null || g.kcal.bmr != null)) tiles.push({ k: 'kcal', label: '燃燒卡路里', v: fmt((g.kcal.active ?? 0) + (g.kcal.bmr ?? 0)), unit: 'kcal', sub: `活動 ${fmt(g.kcal.active ?? 0)}・靜態 ${fmt(g.kcal.bmr ?? 0)}` })
+  return (
+    <section className="block">
+      <h2 className="sec">Garmin 健康數據</h2>
+      {tiles.length ? (
+        <div className="gm-grid">
+          {tiles.map((x) => (
+            <div className={`gm-tile gm-${x.k}`} key={x.k}>
+              <small>{x.label}</small>
+              <b>{x.v}{x.unit && <span>{x.unit}</span>}</b>
+              {x.bar != null && <i className="gm-bar"><i style={{ width: `${Math.max(0, Math.min(1, x.bar)) * 100}%` }} /></i>}
+              {x.sub && <p>{x.sub}</p>}
+            </div>
+          ))}
+        </div>
+      ) : <p className="empty">這天沒有 Garmin 數據。</p>}
+      {g?.kcal && <p className="gm-note">Garmin 的卡路里只供參考；可多吃的熱量仍依步數與運動計算，避免重複計算。</p>}
+    </section>
+  )
+}
+
 function Leaves() {
   return (
     <svg className="leaves" viewBox="0 0 200 140" aria-hidden="true">
