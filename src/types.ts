@@ -88,7 +88,7 @@ export interface ExerciseEntry {
 export interface StepDay {
   steps: number
   km?: number
-  source: 'screenshot' | 'manual'
+  source: 'screenshot' | 'manual' | 'garmin'
 }
 
 export interface AdviceTip {

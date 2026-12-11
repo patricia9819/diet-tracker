@@ -201,6 +201,8 @@ button.tile { background: var(--card); border: 1px solid var(--line); }
 .btn-soft { background: var(--accent-soft); color: var(--accent-2); font-weight: 600; }
 .btn-line { border: 1px solid var(--line); background: var(--card); }
 .btn-line.sm { min-height: 34px; padding: 0 12px; font-size: 13px; }
+.garmin-sync { width: 100%; margin-top: 4px; }
+.garmin-sync:disabled { opacity: .6; }
 .btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-block: 4px 12px; }
 .btn-pair .btn-dark { margin: 0; }
 

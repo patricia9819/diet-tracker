@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { fetchGarminSteps, garminAvailable, garminGranted } from './garmin'
 import type { useStore } from './store'
 import { ACTIVITIES } from './exercise-data'
 import { addDays, fmtDate, parseISO, sortedWeights, todayISO, uid } from './util'
@@ -11,6 +12,8 @@ import { Bar, DateButton, NavArrows, PageHead, Seg, Sheet, dateLabel, fmt, useSw
 
 type Store = ReturnType<typeof useStore>
 type Range = 'week' | 'month' | 'quarter'
+/** 這次開啟 App 是否已經自動同步過 Garmin */
+let syncedOnce = false
 const fmtShort = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`
 
 export default function Activity({ store }: { store: Store }) {
@@ -21,6 +24,28 @@ export default function Activity({ store }: { store: Store }) {
   const [date, setDate] = useState(todayISO())
   const [range, setRange] = useState<Range>('week')
   const [sheet, setSheet] = useState<'import' | 'manual' | 'exercise' | null>(null)
+
+  // Garmin（athletedata 連接器）：允許過就開頁自動同步，否則按按鈕時才詢問
+  const [garmin, setGarmin] = useState<'off' | 'idle' | 'busy'>('off')
+  const syncGarmin = async (quiet = false) => {
+    setGarmin('busy')
+    const r = await fetchGarminSteps(14)
+    setGarmin('idle')
+    if (!r.ok) { if (!quiet) toast(r.message); return }
+    const n = Object.keys(r.days).length
+    if (n) update((d) => ({ ...d, steps: { ...d.steps, ...r.days } }))
+    if (!quiet) toast(n ? `已從 Garmin 同步 ${n} 天步數` : 'Garmin 最近 14 天沒有步數資料')
+  }
+  useEffect(() => {
+    let live = true
+    garminAvailable().then(async (ok) => {
+      if (!live || !ok) return
+      setGarmin('idle')
+      if (!syncedOnce && (await garminGranted())) { syncedOnce = true; if (live) syncGarmin(true) }
+    })
+    return () => { live = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const a = dayActivity(data, date, kg)
   const st = data.steps?.[date]
@@ -87,6 +112,9 @@ export default function Activity({ store }: { store: Store }) {
         </div>
       </section>
 
+      {garmin !== 'off' && (
+        <button className="btn-soft garmin-sync" disabled={garmin === 'busy'} onClick={() => { syncedOnce = true; syncGarmin() }}><Icon name="download" size={18} />{garmin === 'busy' ? '同步中…' : '從 Garmin 同步步數'}</button>
+      )}
       <div className="btn-pair">
         <button className="btn-soft" onClick={() => setSheet('import')}><Icon name="image" size={18} />匯入步數</button>
         <button className="btn-line" onClick={() => setSheet('manual')}><Icon name="pencil" size={18} />手動輸入</button>
@@ -102,7 +130,7 @@ export default function Activity({ store }: { store: Store }) {
             <span className="act-icon"><Icon name="walk" size={24} /></span>
             <div className="grow">
               <b>走路</b>
-              <small>{fmt(st.steps)} 步{st.km ? `・${st.km} km` : ''}・{a.walk} kcal・{st.source === 'screenshot' ? '截圖匯入' : '手動輸入'}</small>
+              <small>{fmt(st.steps)} 步{st.km ? `・${st.km} km` : ''}・{a.walk} kcal・{st.source === 'garmin' ? 'Garmin 同步' : st.source === 'screenshot' ? '截圖匯入' : '手動輸入'}</small>
             </div>
             <button className="icon-btn sm" onClick={removeSteps} aria-label="刪除步數"><Icon name="close" size={16} /></button>
           </div>
