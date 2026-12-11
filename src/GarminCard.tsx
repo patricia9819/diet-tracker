@@ -321,24 +321,56 @@ function SleepDay({ g, date }: { g: GarminDay; date: string }) {
   return (
     <div className="gm-day">
       <div className="gm-big"><b>{s.score ?? '—'}</b><span>睡眠分數{s.q ? `・${QUAL[s.q] ?? ''}` : ''}</span></div>
-      {stages === 'loading' ? <p className="gm-note">讀取睡眠階段中…</p> : stages ? (() => {
-        const t0 = stages.segs[0].s, t1 = stages.segs[stages.segs.length - 1].e, span = t1 - t0
-        return (
-          <div className="gm-hyp">
-            {STAGE.map((row) => (
-              <div key={row.st} className="gm-hyp-row">
-                <small>{row.label}</small>
-                <div>{stages.segs.filter((x) => x.st === row.st).map((x, i) => <i key={i} style={{ left: `${((x.s - t0) / span) * 100}%`, width: `${Math.max(0.4, ((x.e - x.s) / span) * 100)}%`, background: row.color }} />)}</div>
-              </div>
-            ))}
-            <div className="gm-scale-ax hyp"><span>{clock(t0, stages.offset)}</span><span>{clock(t1, stages.offset)}</span></div>
-          </div>
-        )
-      })() : null}
+      {stages === 'loading' ? <p className="gm-note">讀取睡眠階段中…</p> : stages ? <Hypnogram st={stages} clock={clock} /> : null}
       <div className="gm-rows">
         <div><i style={{ background: 'transparent' }} />睡眠時間<b>{s.min ? hmLong(s.min) : '—'}</b></div>
         {STAGE.map((row) => { const v = row.st === 'awake' ? s.awake : s[row.st]; return v != null ? <div key={row.st}><i style={{ background: row.color }} />{row.label}<b>{hmLong(v)}</b></div> : null })}
       </div>
+    </div>
+  )
+}
+
+/** 睡眠時間軸（Garmin 樣式：每段從底部長到該階段的高度） */
+function Hypnogram({ st, clock }: { st: SleepStages; clock: (t: number, off: number) => string }) {
+  const t0 = st.segs[0].s, t1 = st.segs[st.segs.length - 1].e, span = t1 - t0
+  const W = 300, H = 132, L = 34, R = 6, T = 6
+  const plotW = W - L - R
+  const LEVEL: Record<Stage, number> = { deep: 1, light: 2, rem: 3, awake: 4 }
+  const rowH = (H - T) / 4
+  const yOf = (lv: number) => H - lv * rowH
+  const xOf = (t: number) => L + ((t - t0) / span) * plotW
+  const color = Object.fromEntries(STAGE.map((x) => [x.st, x.color])) as Record<Stage, string>
+  // 整點的小圓點
+  const ticks: number[] = []
+  const firstHour = Math.ceil((t0 + st.offset) / 3600) * 3600 - st.offset
+  for (let t = firstHour; t < t1 - 600; t += 3600) if (t > t0 + 600) ticks.push(t)
+  return (
+    <div className="gm-hyp">
+      <svg viewBox={`0 0 ${W} ${H + 34}`} role="img" aria-label="睡眠階段時間軸">
+        {(['awake', 'rem', 'light', 'deep'] as Stage[]).map((k) => (
+          <g key={k}>
+            <line x1={L} x2={W - R} y1={yOf(LEVEL[k])} y2={yOf(LEVEL[k])} stroke="var(--line)" strokeWidth="1" />
+            <text x={L - 6} y={yOf(LEVEL[k]) + 4} textAnchor="end" fontSize="9.5" fill="var(--muted)">{STAGE.find((x) => x.st === k)!.label}</text>
+          </g>
+        ))}
+        {st.segs.map((x, i) => (
+          <rect key={i} x={xOf(x.s)} y={yOf(LEVEL[x.st])} width={Math.max(0.6, xOf(x.e) - xOf(x.s))} height={LEVEL[x.st] * rowH} fill={color[x.st]} shapeRendering="crispEdges" />
+        ))}
+        <line x1={L} x2={W - R} y1={H} y2={H} stroke="var(--muted)" strokeWidth="1" opacity=".5" />
+        {ticks.map((t) => <circle key={t} cx={xOf(t)} cy={H + 11} r="1.6" fill="var(--muted)" />)}
+        <g transform={`translate(${L},${H + 11})`}>
+          <circle r="8" fill="#6F78A8" />
+          <text y="3" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#fff">Zz</text>
+        </g>
+        <g transform={`translate(${W - R},${H + 11})`}>
+          <circle r="8" fill="#6F78A8" />
+          <circle r="3.6" fill="none" stroke="#fff" strokeWidth="1.2" />
+          <path d="M0 -2 V0 L1.4 1" fill="none" stroke="#fff" strokeWidth="1" strokeLinecap="round" />
+        </g>
+        <text x={L} y={H + 31} textAnchor="middle" fontSize="9.5" fill="var(--muted)">{clock(t0, st.offset)}</text>
+        <text x={W - R} y={H + 31} textAnchor="end" fontSize="9.5" fill="var(--muted)">{clock(t1, st.offset)}</text>
+      </svg>
+      <p className="gm-legend center">{['deep', 'light', 'rem', 'awake'].map((k) => { const x = STAGE.find((y) => y.st === k)!; return <span key={k}><i style={{ background: x.color }} />{x.label}</span> })}</p>
     </div>
   )
 }

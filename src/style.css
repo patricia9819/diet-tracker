@@ -1090,9 +1090,8 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .gm-rows div { display: flex; align-items: center; gap: 8px; }
 .gm-rows i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
 .gm-rows b { margin-left: auto; font-weight: 600; }
-.gm-hyp { margin-top: 16px; display: grid; gap: 4px; }
-.gm-hyp-row { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 6px; }
-.gm-hyp-row small { font-size: 11px; color: var(--muted); }
-.gm-hyp-row div { position: relative; height: 16px; background: var(--tile); border-radius: 4px; }
-.gm-hyp-row i { position: absolute; top: 2px; bottom: 2px; border-radius: 2px; }
-.gm-scale-ax.hyp { margin-left: 44px; margin-top: 2px; }
+.gm-hyp { margin-top: 14px; }
+.gm-hyp svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gm-legend.center { justify-content: center; gap: 4px 14px; margin-top: 4px; }
+.gm-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.gm-legend span i { width: 10px; height: 10px; border-radius: 50%; margin: 0; }
