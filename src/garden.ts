@@ -3,7 +3,7 @@ import type { AppData } from './types'
 import { addDays, todayISO } from './util'
 
 type Atlas = { w: number; h: number; r: Record<string, number[]> }
-export interface Flower { id: string; name: string; words: string; group: number; sizes: [number, number][]; gsizes?: [number, number][]; pivot?: number[]; soil4?: number[]; atlas: Atlas; gatlas: Atlas }
+export interface Flower { id: string; name: string; words: string; group: number; sizes: [number, number][]; gsizes?: [number, number][]; pivot?: number[]; soil4?: number[]; c4?: [number, number, number, number]; atlas: Atlas; gatlas: Atlas }
 export const FLOWERS = manifest.flowers as unknown as Flower[]
 export const GROUPS = manifest.groups as string[]
 export const STAGES = ['種子', '花苗', '成長 50%', '成長 75%', '成花']
@@ -41,6 +41,21 @@ export function spriteStyle(f: Flower, part: string): { backgroundImage: string;
     backgroundSize: `${(a.w / w) * 100}% ${(a.h / h) * 100}%`,
     backgroundPosition: `${a.w === w ? 0 : (x / (a.w - w)) * 100}% ${a.h === h ? 0 : (y / (a.h - h)) * 100}%`,
     backgroundRepeat: 'no-repeat',
+  }
+}
+
+/** 成花只取圖案實際範圍（去掉四周透明處），讓不同比例的花在小格子裡一樣大 */
+export function bloomCropStyle(f: Flower): (ReturnType<typeof spriteStyle> & { ratio: number }) | undefined {
+  const r = f.atlas.r['4']
+  if (!r || !f.c4) return undefined
+  const a = f.atlas
+  const x = r[0] + f.c4[0], y = r[1] + f.c4[1], w = f.c4[2], h = f.c4[3]
+  return {
+    backgroundImage: `url(${atlasSrc(f.id, false)})`,
+    backgroundSize: `${(a.w / w) * 100}% ${(a.h / h) * 100}%`,
+    backgroundPosition: `${a.w === w ? 0 : (x / (a.w - w)) * 100}% ${a.h === h ? 0 : (y / (a.h - h)) * 100}%`,
+    backgroundRepeat: 'no-repeat',
+    ratio: w / h,
   }
 }
 

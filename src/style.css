@@ -545,6 +545,7 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .cal .d img { max-width: 86%; max-height: 74%; margin-bottom: 3px; object-fit: contain; }
 .cal .d img.s0 { max-height: 16%; } .cal .d img.s1 { max-height: 36%; } .cal .d img.s2 { max-height: 48%; } .cal .d img.s3 { max-height: 60%; }
 .cal .d .cal-spr { --h: .74; display: block; flex: none; width: min(86%, calc(118% * var(--h) * var(--r, 1))); height: auto; margin-bottom: 3px; }
+.cal .d .cal-spr.fit { width: min(88%, calc(86% * var(--r, 1))); margin-bottom: 5px; }
 .cal .d .cal-spr.s0 { --h: .16; } .cal .d .cal-spr.s1 { --h: .36; } .cal .d .cal-spr.s2 { --h: .48; } .cal .d .cal-spr.s3 { --h: .6; }
 .cal .d.empty::after { content: ""; width: 16px; height: 5px; border-radius: 50%; background: var(--gp-soil); margin-bottom: 8px; }
 .cal .d.bloom { background: color-mix(in srgb, var(--gp-rose) 14%, var(--gp-tile)); }
