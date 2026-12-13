@@ -317,11 +317,10 @@ function SleepDay({ g, date }: { g: GarminDay; date: string }) {
     return () => { live = false }
   }, [date])
   if (!s) return <p className="empty">這天沒有睡眠資料（睡眠算在起床那天）。</p>
-  const clock = (t: number, off: number) => { const d = new Date((t + off) * 1000); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}` }
   return (
     <div className="gm-day">
       <div className="gm-big"><b>{s.score ?? '—'}</b><span>睡眠分數{s.q ? `・${QUAL[s.q] ?? ''}` : ''}</span></div>
-      {stages === 'loading' ? <p className="gm-note">讀取睡眠階段中…</p> : stages ? <Hypnogram st={stages} clock={clock} /> : null}
+      {stages === 'loading' ? <p className="gm-note">讀取睡眠階段中…</p> : stages ? <Hypnogram st={stages} date={date} min={s.min} /> : null}
       <div className="gm-rows">
         <div><i style={{ background: 'transparent' }} />睡眠時間<b>{s.min ? hmLong(s.min) : '—'}</b></div>
         {STAGE.map((row) => { const v = row.st === 'awake' ? s.awake : s[row.st]; return v != null ? <div key={row.st}><i style={{ background: row.color }} />{row.label}<b>{hmLong(v)}</b></div> : null })}
@@ -330,47 +329,73 @@ function SleepDay({ g, date }: { g: GarminDay; date: string }) {
   )
 }
 
-/** 睡眠時間軸（Garmin 樣式：每段從底部長到該階段的高度） */
-function Hypnogram({ st, clock }: { st: SleepStages; clock: (t: number, off: number) => string }) {
+/** 時段名稱＋12 小時制，例如「凌晨 1 時」 */
+function zhHour(h: number) {
+  const p = h < 5 ? '凌晨' : h < 8 ? '清晨' : h < 12 ? '上午' : h < 13 ? '中午' : h < 18 ? '下午' : '晚上'
+  const n = h % 12 === 0 ? 12 : h % 12
+  return `${p}${n}時`
+}
+
+/** 睡眠時間軸（健康 App 樣式：各階段一列，圓角色塊浮在列中，階段之間有淡色連線） */
+function Hypnogram({ st, date, min }: { st: SleepStages; date: string; min?: number }) {
   const t0 = st.segs[0].s, t1 = st.segs[st.segs.length - 1].e, span = t1 - t0
-  const W = 300, H = 132, L = 34, R = 6, T = 6
+  const W = 320, L = 0, R = 0, ROW = 46, TOP = 0, AX = 22
+  const H = TOP + ROW * 4
   const plotW = W - L - R
-  const LEVEL: Record<Stage, number> = { deep: 1, light: 2, rem: 3, awake: 4 }
-  const rowH = (H - T) / 4
-  const yOf = (lv: number) => H - lv * rowH
+  const ROWS: Stage[] = ['awake', 'rem', 'light', 'deep']
+  const rowOf = (k: Stage) => ROWS.indexOf(k)
+  const BH = 20
+  const yMid = (k: Stage) => TOP + rowOf(k) * ROW + ROW * 0.58
   const xOf = (t: number) => L + ((t - t0) / span) * plotW
   const color = Object.fromEntries(STAGE.map((x) => [x.st, x.color])) as Record<Stage, string>
-  // 整點的小圓點
-  const ticks: number[] = []
+  const label = Object.fromEntries(STAGE.map((x) => [x.st, x.label])) as Record<Stage, string>
+  // 每 2 小時一條刻度
+  const ticks: { t: number; h: number }[] = []
   const firstHour = Math.ceil((t0 + st.offset) / 3600) * 3600 - st.offset
-  for (let t = firstHour; t < t1 - 600; t += 3600) if (t > t0 + 600) ticks.push(t)
+  for (let t = firstHour; t <= t1; t += 7200) ticks.push({ t, h: new Date((t + st.offset) * 1000).getUTCHours() })
+  const bed = Math.round(span / 60)
+  const segs = st.segs
   return (
     <div className="gm-hyp">
-      <svg viewBox={`0 0 ${W} ${H + 34}`} role="img" aria-label="睡眠階段時間軸">
-        {(['awake', 'rem', 'light', 'deep'] as Stage[]).map((k) => (
+      <div className="gm-hyp-head">
+        <div><small>床上時間</small><b>{Math.floor(bed / 60)}<span>小時</span>{bed % 60}<span>分鐘</span></b></div>
+        {min != null && <div><small>睡眠時間</small><b>{Math.floor(min / 60)}<span>小時</span>{min % 60}<span>分鐘</span></b></div>}
+      </div>
+      <p className="gm-hyp-date">{+date.slice(0, 4)}年{+date.slice(5, 7)}月{+date.slice(8)}日</p>
+      <svg viewBox={`0 0 ${W} ${H + AX}`} role="img" aria-label="睡眠階段時間軸">
+        <rect x="0.5" y="0.5" width={W - 1} height={H} fill="none" stroke="var(--line)" />
+        {ROWS.map((k, i) => (
           <g key={k}>
-            <line x1={L} x2={W - R} y1={yOf(LEVEL[k])} y2={yOf(LEVEL[k])} stroke="var(--line)" strokeWidth="1" />
-            <text x={L - 6} y={yOf(LEVEL[k]) + 4} textAnchor="end" fontSize="9.5" fill="var(--muted)">{STAGE.find((x) => x.st === k)!.label}</text>
+            {i > 0 && <line x1="0" x2={W} y1={TOP + i * ROW} y2={TOP + i * ROW} stroke="var(--line)" />}
+            <text x="7" y={TOP + i * ROW + 14} fontSize="10.5" fill="var(--muted)">{label[k]}</text>
           </g>
         ))}
-        {st.segs.map((x, i) => (
-          <rect key={i} x={xOf(x.s)} y={yOf(LEVEL[x.st])} width={Math.max(0.6, xOf(x.e) - xOf(x.s))} height={LEVEL[x.st] * rowH} fill={color[x.st]} shapeRendering="crispEdges" />
+        {ticks.map(({ t, h }) => (
+          <g key={t}>
+            <line x1={xOf(t)} x2={xOf(t)} y1="0" y2={H + AX} stroke="var(--line)" strokeDasharray="3 3" />
+            {xOf(t) < W - 46 && <text x={xOf(t) + 4} y={H + 15} fontSize="10" fill="var(--muted)" opacity=".8">{zhHour(h)}</text>}
+          </g>
         ))}
-        <line x1={L} x2={W - R} y1={H} y2={H} stroke="var(--muted)" strokeWidth="1" opacity=".5" />
-        {ticks.map((t) => <circle key={t} cx={xOf(t)} cy={H + 11} r="1.6" fill="var(--muted)" />)}
-        <g transform={`translate(${L},${H + 11})`}>
-          <circle r="8" fill="#6F78A8" />
-          <text y="3" textAnchor="middle" fontSize="7.5" fontWeight="700" fill="#fff">Zz</text>
-        </g>
-        <g transform={`translate(${W - R},${H + 11})`}>
-          <circle r="8" fill="#6F78A8" />
-          <circle r="3.6" fill="none" stroke="#fff" strokeWidth="1.2" />
-          <path d="M0 -2 V0 L1.4 1" fill="none" stroke="#fff" strokeWidth="1" strokeLinecap="round" />
-        </g>
-        <text x={L} y={H + 31} textAnchor="middle" fontSize="9.5" fill="var(--muted)">{clock(t0, st.offset)}</text>
-        <text x={W - R} y={H + 31} textAnchor="end" fontSize="9.5" fill="var(--muted)">{clock(t1, st.offset)}</text>
+        {/* 階段之間的連線 */}
+        {segs.slice(1).map((x, i) => {
+          const p = segs[i]
+          if (x.s - p.e > 180 || p.st === x.st) return null
+          const xa = xOf(x.s), y1 = Math.min(yMid(p.st), yMid(x.st)), y2 = Math.max(yMid(p.st), yMid(x.st))
+          const id = `gl${i}`
+          const topSt = yMid(p.st) < yMid(x.st) ? p.st : x.st, botSt = topSt === p.st ? x.st : p.st
+          return (
+            <g key={id}>
+              <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color[topSt]} /><stop offset="1" stopColor={color[botSt]} /></linearGradient></defs>
+              <rect x={xa - 2.5} y={y1} width="5" height={y2 - y1} rx="2.5" fill={`url(#${id})`} opacity=".35" />
+            </g>
+          )
+        })}
+        {segs.map((x, i) => {
+          const xa = xOf(x.s), w = Math.max(2.5, xOf(x.e) - xa)
+          return <rect key={i} x={xa} y={yMid(x.st) - BH / 2} width={w} height={BH} rx={Math.min(4, w / 2)} fill={color[x.st]} stroke="var(--card)" strokeWidth="1" />
+        })}
       </svg>
-      <p className="gm-legend center">{['deep', 'light', 'rem', 'awake'].map((k) => { const x = STAGE.find((y) => y.st === k)!; return <span key={k}><i style={{ background: x.color }} />{x.label}</span> })}</p>
+      <p className="gm-legend center">{['deep', 'light', 'rem', 'awake'].map((k) => <span key={k}><i style={{ background: color[k as Stage] }} />{label[k as Stage]}</span>)}</p>
     </div>
   )
 }
