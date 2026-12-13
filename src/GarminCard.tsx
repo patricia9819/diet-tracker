@@ -339,7 +339,7 @@ function zhHour(h: number) {
 /** 睡眠時間軸（健康 App 樣式：各階段一列，圓角色塊浮在列中，階段之間有淡色連線） */
 function Hypnogram({ st, date, min }: { st: SleepStages; date: string; min?: number }) {
   const t0 = st.segs[0].s, t1 = st.segs[st.segs.length - 1].e, span = t1 - t0
-  const W = 320, L = 0, R = 0, ROW = 46, TOP = 0, AX = 22
+  const W = 320, L = 0, R = 0, ROW = 46, TOP = 0, AX = 22, SE = 22
   const H = TOP + ROW * 4
   const plotW = W - L - R
   const ROWS: Stage[] = ['awake', 'rem', 'light', 'deep']
@@ -354,6 +354,7 @@ function Hypnogram({ st, date, min }: { st: SleepStages; date: string; min?: num
   const firstHour = Math.ceil((t0 + st.offset) / 3600) * 3600 - st.offset
   for (let t = firstHour; t <= t1; t += 7200) ticks.push({ t, h: new Date((t + st.offset) * 1000).getUTCHours() })
   const bed = Math.round(span / 60)
+  const hhmm = (t: number) => { const d = new Date((t + st.offset) * 1000); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}` }
   const segs = st.segs
   return (
     <div className="gm-hyp">
@@ -362,7 +363,7 @@ function Hypnogram({ st, date, min }: { st: SleepStages; date: string; min?: num
         {min != null && <div><small>睡眠時間</small><b>{Math.floor(min / 60)}<span>小時</span>{min % 60}<span>分鐘</span></b></div>}
       </div>
       <p className="gm-hyp-date">{+date.slice(0, 4)}年{+date.slice(5, 7)}月{+date.slice(8)}日</p>
-      <svg viewBox={`0 0 ${W} ${H + AX}`} role="img" aria-label="睡眠階段時間軸">
+      <svg viewBox={`0 0 ${W} ${H + AX + SE}`} role="img" aria-label="睡眠階段時間軸">
         <rect x="0.5" y="0.5" width={W - 1} height={H} fill="none" stroke="var(--line)" />
         {ROWS.map((k, i) => (
           <g key={k}>
@@ -390,6 +391,11 @@ function Hypnogram({ st, date, min }: { st: SleepStages; date: string; min?: num
             </g>
           )
         })}
+        {/* 入睡與起床時間 */}
+        <line x1="0.5" x2="0.5" y1={H} y2={H + AX + 6} stroke="var(--muted)" />
+        <line x1={W - 0.5} x2={W - 0.5} y1={H} y2={H + AX + 6} stroke="var(--muted)" />
+        <text x="0" y={H + AX + SE - 3} fontSize="11" fill="var(--text)">入睡 <tspan fontWeight="600">{hhmm(t0)}</tspan></text>
+        <text x={W} y={H + AX + SE - 3} fontSize="11" fill="var(--text)" textAnchor="end">起床 <tspan fontWeight="600">{hhmm(t1)}</tspan></text>
         {segs.map((x, i) => {
           const xa = xOf(x.s), w = Math.max(2.5, xOf(x.e) - xa)
           return <rect key={i} x={xa} y={yMid(x.st) - BH / 2} width={w} height={BH} rx={Math.min(4, w / 2)} fill={color[x.st]} stroke="var(--card)" strokeWidth="1" />
