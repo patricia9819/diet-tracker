@@ -114,7 +114,17 @@ function spread<T extends { v: number }>(marks: T[], gap: number): (T & { up: bo
   })
 }
 
-type Pt = { key: string; label: string; v?: number; range?: [number, number]; a?: number; b?: number; tip: string[] }
+/** 睡眠長條的提示文字（分鐘） */
+function sleepTip(min?: number, deep?: number, light?: number, rem?: number, awake?: number, score?: number, q?: string): string[] {
+  return [
+    score != null ? `睡眠分數 ${score}${q ? `・${QUAL[q] ?? ''}` : ''}` : '',
+    min != null ? `睡眠 ${hmLong(min)}` : '',
+    [deep != null && `深眠 ${hm(deep)}`, light != null && `淺眠 ${hm(light)}`].filter(Boolean).join('・'),
+    [rem != null && `REM ${hm(rem)}`, awake != null && `清醒 ${hm(awake)}`].filter(Boolean).join('・'),
+  ]
+}
+
+type Pt = { key: string; label: string; v?: number; range?: [number, number]; a?: number; b?: number; sd?: number; sl?: number; sr?: number; sw?: number; score?: number; tip: string[] }
 
 /** 依區間整理圖表資料（年＝每月平均；熱血時間＝每月加總） */
 function series(k: K, all: Record<string, GarminDay>, date: string, range: Exclude<Range, 'day'>): Pt[] {
@@ -123,7 +133,12 @@ function series(k: K, all: Record<string, GarminDay>, date: string, range: Exclu
     const p: Pt = { key: d, label, tip: [] }
     if (!g) return p
     if (k === 'bb' && g.bb?.hi != null && g.bb.lo != null) { p.range = [g.bb.lo, g.bb.hi]; p.tip = [`最高 ${g.bb.hi}・最低 ${g.bb.lo}`, g.bb.chg != null ? `充電 +${g.bb.chg}・消耗 −${g.bb.drn ?? 0}` : ''] }
-    if (k === 'sleep' && g.sleep) { p.v = g.sleep.score; p.tip = [g.sleep.score != null ? `${g.sleep.score} 分${g.sleep.q ? `・${QUAL[g.sleep.q] ?? ''}` : ''}` : '', g.sleep.min ? hmLong(g.sleep.min) : ''] }
+    if (k === 'sleep' && g.sleep) {
+      const z = g.sleep, h = (m?: number) => (m != null ? Math.round((m / 60) * 100) / 100 : undefined)
+      p.sd = h(z.deep); p.sl = h(z.light); p.sr = h(z.rem); p.sw = h(z.awake); p.score = z.score
+      p.v = h(z.min ?? (z.deep ?? 0) + (z.light ?? 0) + (z.rem ?? 0))
+      p.tip = sleepTip(z.min, z.deep, z.light, z.rem, z.awake, z.score, z.q)
+    }
     if (k === 'stress' && g.stress != null) { p.v = g.stress; p.tip = [`平均 ${g.stress}（${stressLabel(g.stress)}）`, g.stressMax ? `最高 ${g.stressMax}` : ''] }
     if (k === 'im' && g.im != null) { p.v = g.im; p.tip = [`${g.im} 分鐘`, g.imVig ? `中強度 ${g.imMod ?? 0}・高強度 ${g.imVig}` : ''] }
     if (k === 'hr' && g.hr?.rest) { p.v = g.hr.rest; p.tip = [`靜止 ${g.hr.rest} bpm`, [g.hr.avg && `平均 ${g.hr.avg}`, g.hr.max && `最高 ${g.hr.max}`].filter(Boolean).join('・')] }
@@ -148,7 +163,12 @@ function series(k: K, all: Record<string, GarminDay>, date: string, range: Exclu
     if (k === 'bb') { const lo = avg((q) => q.range?.[0]), hi = avg((q) => q.range?.[1]); if (lo != null && hi != null) { p.range = [lo, hi]; p.tip = [`平均最高 ${hi}・平均最低 ${lo}`] } }
     else if (k === 'im') { const v = pts.map((q) => q.v).filter((x): x is number => x != null); if (v.length) { p.v = v.reduce((s, x) => s + x, 0); p.tip = [`共 ${p.v} 分鐘`, `平均每週 ${Math.round((p.v / v.length) * 7)} 分鐘`] } }
     else if (k === 'kcal') { p.a = avg((q) => q.a); p.b = avg((q) => q.b); if (p.a != null || p.b != null) { p.v = (p.a ?? 0) + (p.b ?? 0); p.tip = [`平均每天 ${fmt(p.v)} kcal`, `活動 ${fmt(p.a ?? 0)}・靜態 ${fmt(p.b ?? 0)}`] } }
-    else { p.v = avg((q) => q.v); if (p.v != null) p.tip = [`平均 ${p.v}${k === 'hr' ? ' bpm' : k === 'sleep' ? ' 分' : ''}`] }
+    else if (k === 'sleep') {
+      const af = (f: (q: Pt) => number | undefined) => { const v = pts.map(f).filter((x): x is number => x != null); return v.length ? Math.round((v.reduce((s, x) => s + x, 0) / v.length) * 100) / 100 : undefined }
+      p.sd = af((q) => q.sd); p.sl = af((q) => q.sl); p.sr = af((q) => q.sr); p.sw = af((q) => q.sw); p.v = af((q) => q.v); p.score = avg((q) => q.score)
+      if (p.v != null) { const mm = (x?: number) => (x != null ? x * 60 : undefined); p.tip = ['每晚平均', ...sleepTip(mm(p.v), mm(p.sd), mm(p.sl), mm(p.sr), mm(p.sw), p.score)] }
+    }
+    else { p.v = avg((q) => q.v); if (p.v != null) p.tip = [`平均 ${p.v}${k === 'hr' ? ' bpm' : ''}`] }
     if (p.tip.length) p.tip.push(`${pts.filter((q) => q.tip.length).length} 天有資料`)
     return p
   })
@@ -170,7 +190,7 @@ function GarminDetail({ k, all, date, onClose }: { k: K; all: Record<string, Gar
   const m = META[k]
   const data = range === 'day' ? [] : series(k, all, date, range)
   const has = data.some((p) => p.tip.length)
-  const max = k === 'bb' || k === 'sleep' || k === 'stress' ? 100 : undefined
+  const max = k === 'bb' || k === 'stress' ? 100 : undefined
   const hrVals = k === 'hr' ? data.map((p) => p.v).filter((v): v is number => v != null) : []
   return (
     <Sheet title={k === 'hr' ? '心率' : m.label} onClose={onClose}>
@@ -183,11 +203,13 @@ function GarminDetail({ k, all, date, onClose }: { k: K; all: Record<string, Gar
             <BarChart data={data} margin={{ top: 14, right: 6, left: -18, bottom: 0 }} barCategoryGap={range === 'month' ? '18%' : '28%'}>
               <CartesianGrid stroke="var(--line)" vertical={false} />
               <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--muted)' }} axisLine={false} tickLine={false} interval={range === 'month' ? 4 : 0} />
-              <YAxis tick={{ fontSize: 11, fill: 'var(--muted)' }} axisLine={false} tickLine={false} domain={max ? [0, max] : k === 'hr' && hrVals.length ? [Math.max(0, Math.min(...hrVals) - 8), Math.max(...hrVals) + 5] : [0, 'auto']} allowDataOverflow={k === 'hr'} />
+              <YAxis tick={{ fontSize: 11, fill: 'var(--muted)' }} axisLine={false} tickLine={false} tickFormatter={k === 'sleep' ? (v: number) => `${v}h` : undefined} allowDecimals={k !== 'sleep'} domain={max ? [0, max] : k === 'hr' && hrVals.length ? [Math.max(0, Math.min(...hrVals) - 8), Math.max(...hrVals) + 5] : [0, 'auto']} allowDataOverflow={k === 'hr'} />
               <Tooltip content={<DetailTip />} cursor={{ fill: 'var(--track)', opacity: 0.5 }} wrapperStyle={{ outline: 'none', zIndex: 5 }} />
               {k === 'im' && range === 'week' && <ReferenceLine y={150 / 7} stroke="var(--muted)" strokeDasharray="4 4" />}
               {k === 'bb' ? (
                 <Bar dataKey="range" fill={m.color} radius={4} isAnimationActive={false} />
+              ) : k === 'sleep' ? (
+                (['sd', 'sl', 'sr', 'sw'] as const).map((key, i) => <Bar key={key} dataKey={key} stackId="s" fill={STAGE.find((x) => x.st === (['deep', 'light', 'rem', 'awake'] as Stage[])[i])!.color} radius={i === 3 ? [4, 4, 0, 0] : 0} isAnimationActive={false} />)
               ) : k === 'kcal' ? (
                 [<Bar key="b" dataKey="b" stackId="k" fill="#E6CDB5" isAnimationActive={false} />, <Bar key="a" dataKey="a" stackId="k" fill={m.color} radius={[4, 4, 0, 0]} isAnimationActive={false} />]
               ) : (
@@ -209,9 +231,12 @@ function Legend({ k }: { k: K }) {
   if (k === 'bb') return <p className="gm-legend"><i style={{ background: '#98AF92' }} />每根長條是當天最低到最高的能量範圍</p>
   if (k === 'kcal') return <p className="gm-legend"><i style={{ background: '#D2A17D' }} />活動<i style={{ background: '#E6CDB5' }} />靜態（基礎代謝）</p>
   if (k === 'stress') return <p className="gm-legend"><i style={{ background: STRESS_C.rest }} />休息 0–25<i style={{ background: STRESS_C.low }} />低 26–50<i style={{ background: STRESS_C.med }} />中 51–75<i style={{ background: STRESS_C.high }} />高 76–100</p>
+  if (k === 'sleep') return <p className="gm-legend center">{(['deep', 'light', 'rem', 'awake'] as Stage[]).map((st) => { const x = STAGE.find((y) => y.st === st)!; return <span key={st}><i style={{ background: x.color }} />{x.label}</span> })}</p>
   if (k === 'im') return <p className="gm-legend">目標每週 150 分鐘（虛線約每天 21 分鐘）</p>
   return null
 }
+
+const avg0 = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length
 
 function Summary({ k, data, range }: { k: K; data: Pt[]; range: Range }) {
   const vs = data.map((p) => (k === 'bb' ? p.range?.[1] : p.v)).filter((v): v is number => v != null)
@@ -220,6 +245,7 @@ function Summary({ k, data, range }: { k: K; data: Pt[]; range: Range }) {
   const items: [string, string][] =
     k === 'im' ? [['合計', `${vs.reduce((s, v) => s + v, 0)} 分鐘`], [range === 'year' ? '每月平均' : '每天平均', `${avg} 分鐘`]]
     : k === 'bb' ? [['平均最高', String(avg)], ['平均最低', String(Math.round(data.map((p) => p.range?.[0]).filter((v): v is number => v != null).reduce((s, v, _, a) => s + v / a.length, 0)))]]
+    : k === 'sleep' ? [['平均睡眠', hmLong(avg0(vs) * 60)], ['最長', hm(Math.max(...vs) * 60)], ['平均分數', (() => { const sc = data.map((p) => p.score).filter((v): v is number => v != null); return sc.length ? String(Math.round(avg0(sc))) : '—' })()]]
     : k === 'kcal' ? [['每天平均', `${fmt(avg)} kcal`], ['最高', `${fmt(Math.max(...vs))} kcal`]]
     : [['平均', `${avg}${k === 'hr' ? ' bpm' : ''}`], ['最高', String(Math.max(...vs))], ['最低', String(Math.min(...vs))]]
   return <div className="stat-row gm-sum">{items.map(([l, v]) => <div key={l}><small>{l}</small><b>{v}</b></div>)}</div>
