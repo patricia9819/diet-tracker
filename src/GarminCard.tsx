@@ -41,7 +41,7 @@ export default function GarminCard({ all, date, setDate }: { all: Record<string,
     setDate(d)
     return true
   }
-  const swipe = useSwipeNav(go)
+  const swipe = useSwipeNav(go, { fromButtons: true })
   const g = all[date]
   const week = weekIm(all, date)
   const last7 = Array.from({ length: 7 }, (_, i) => addDays(date, i - 6))
@@ -66,12 +66,12 @@ export default function GarminCard({ all, date, setDate }: { all: Record<string,
   ]
 
   return (
-    <section className="block">
+    <section className="block" {...swipe.handlers}>
       <div className="sec-row">
         <h2 className="sec">Garmin 健康數據</h2>
         <NavArrows label={`${md(date)}（${WD[parseISO(date).getDay()]}）`} onPrev={date > first ? () => swipe.move(-1) : undefined} onNext={date < todayISO() ? () => swipe.move(1) : undefined} />
       </div>
-      <div className="gm-grid" ref={swipe.ref} {...swipe.handlers}>
+      <div className="gm-grid" ref={swipe.ref}>
         {tiles.map((x) => (
           <button className={`gm-tile gm-${x.k}`} key={x.k} onClick={() => setOpen(x.k)}>
             <small>{META[x.k].label === '靜止心率' ? '心率' : META[x.k].label}</small>

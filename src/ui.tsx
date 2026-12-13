@@ -82,7 +82,9 @@ export function PlanNote({ plan }: { plan: { name: string; why: string[] } }) {
 }
 
 /** 左右滑動切換（前一個／下一個）。go(n) 回傳 false 代表到底了，畫面輕輕彈一下 */
-export function useSwipeNav(go: (n: number) => boolean) {
+export function useSwipeNav(go: (n: number) => boolean, opts?: { fromButtons?: boolean }) {
+  /** 剛滑過時，擋掉接著觸發的點擊 */
+  const swiped = useRef(0)
   const ref = useRef<HTMLDivElement>(null)
   const touch = useRef<{ x: number; y: number } | null>(null)
   const move = (n: number) => {
@@ -95,13 +97,14 @@ export function useSwipeNav(go: (n: number) => boolean) {
   const handlers = {
     onTouchStart: (e: React.TouchEvent) => {
       const tg = e.target as Element, inSheet = !!(e.currentTarget as Element).closest('.sheet-bg')
-      touch.current = tg.closest('button, input') || (!inSheet && tg.closest('.sheet-bg')) ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY } },
+      touch.current = (!opts?.fromButtons && tg.closest('button')) || tg.closest('input') || (!inSheet && tg.closest('.sheet-bg')) ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY } },
     onTouchEnd: (e: React.TouchEvent) => {
       const t = touch.current; touch.current = null
       if (!t) return
       const dx = e.changedTouches[0].clientX - t.x, dy = e.changedTouches[0].clientY - t.y
-      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) move(dx < 0 ? 1 : -1) // 往左滑看下一個
+      if (Math.abs(dx) > (opts?.fromButtons ? 40 : 60) && Math.abs(dx) > Math.abs(dy) * (opts?.fromButtons ? 1.2 : 1.6)) { swiped.current = Date.now(); move(dx < 0 ? 1 : -1) } // 往左滑看下一個
     },
+    onClickCapture: (e: React.MouseEvent) => { if (Date.now() - swiped.current < 400) { e.stopPropagation(); e.preventDefault() } },
   }
   return { ref, handlers, move }
 }

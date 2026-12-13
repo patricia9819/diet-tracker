@@ -134,8 +134,10 @@ export async function fetchGarminSteps(n = 14): Promise<GarminResult> {
         const asleep = compact ? num(row.asleep_min) : deep != null || light != null || rem != null ? (deep ?? 0) + (light ?? 0) + (rem ?? 0) : mins(row.durationInSeconds)
         const score = pos(row.overallSleepScore?.value ?? row.overallSleepScore ?? row.score)
         const q = typeof row.overallSleepScore?.qualifierKey === 'string' ? row.overallSleepScore.qualifierKey : undefined
+        // 同一晚分成幾段（stretch）才加總；沒有 stretch 的重複列是同一晚的不同版本，取睡最久的那筆
+        const stretch = row.stretch != null && row.stretch !== ''
+        if (!stretch && nights[date]) { if ((asleep ?? 0) <= (nights[date].min ?? 0)) continue; delete nights[date] }
         const prev = nights[date]
-        // 同一晚分成幾段（stretch）時加總
         const add = (a?: number, b?: number) => (a == null && b == null ? undefined : (a ?? 0) + (b ?? 0))
         nights[date] = clean({
           score: prev?.score != null && score != null ? Math.max(prev.score, score) : prev?.score ?? score,
@@ -167,7 +169,10 @@ export async function fetchSleepStages(date: string): Promise<SleepStages | null
     const rows = findRows(r, (v) => typeof v.calendarDate === 'string' && v.sleepLevelsMap != null).filter((x) => x.calendarDate === date)
     const segs: SleepStages['segs'] = []
     let offset = 0
-    for (const row of rows) {
+    // 同一晚可能有好幾個版本：只取時間軸最長的那筆
+    const span = (row: any) => (['deep', 'light', 'rem', 'awake'] as Stage[]).reduce((t, st) => t + (row.sleepLevelsMap?.[st] ?? []).reduce((u: number, x: any) => u + ((num(x?.endTimeInSeconds) ?? 0) - (num(x?.startTimeInSeconds) ?? 0)), 0), 0)
+    const best = rows.reduce((a: any, r: any) => (!a || span(r) > span(a) ? r : a), null)
+    for (const row of best ? [best] : []) {
       offset = num(row.startTimeOffsetInSeconds) ?? offset
       for (const st of ['deep', 'light', 'rem', 'awake'] as Stage[])
         for (const x of row.sleepLevelsMap?.[st] ?? []) { const s = num(x?.startTimeInSeconds), e = num(x?.endTimeInSeconds); if (s != null && e != null && e > s) segs.push({ st, s, e }) }
