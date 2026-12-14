@@ -102,7 +102,13 @@ export async function fetchGarminSteps(n = 14): Promise<GarminResult> {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue
       const steps = Math.round(num(row.steps) ?? 0)
       const km = Math.round((num(row.distanceInMeters) ?? 0) / 10) / 100
-      if (steps > 0) days[date] = { steps, ...(km > 0 ? { km } : {}), source: 'garmin' }
+      // 當天還沒結束時，Garmin 的數字只累計到最後一次更新的時間
+      let asOf: string | undefined
+      if (row.is_partial_day) {
+        if (typeof row.counted_until_local === 'string') asOf = row.counted_until_local
+        else if (num(row.durationInSeconds) != null) { const m = Math.round(num(row.durationInSeconds)! / 60); asOf = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` }
+      }
+      if (steps > 0) days[date] = { steps, ...(km > 0 ? { km } : {}), source: 'garmin', ...(asOf ? { asOf } : {}) }
       const g = clean<GarminDay>({
         bb: clean({ hi: num(row.bodyBatteryHighestValue), lo: num(row.bodyBatteryLowestValue), now: num(row.bodyBatteryLatestValue), chg: num(row.bodyBatteryChargedValue), drn: num(row.bodyBatteryDrainedValue), wake: num(row.bodyBatteryAtWakeTime) }),
         stress: pos(row.averageStressLevel),

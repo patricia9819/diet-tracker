@@ -89,6 +89,7 @@ export interface StepDay {
   steps: number
   km?: number
   source: 'screenshot' | 'manual' | 'garmin'
+  asOf?: string // Garmin 當天累計到幾點（HH:MM），整天結束後不填
 }
 
 /** Garmin 每日健康數據（athletedata 連接器同步） */

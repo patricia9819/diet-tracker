@@ -112,7 +112,7 @@ export default function Activity({ store }: { store: Store }) {
         </div>
         <div className="hero-bar"><Bar value={a.steps} max={goal} /></div>
         <div className="sub">
-          目標 {fmt(goal)} 步・{a.steps >= goal ? '今天達標了！' : `還差 ${fmt(goal - a.steps)} 步`}
+          目標 {fmt(goal)} 步・{a.steps >= goal ? '今天達標了！' : `還差 ${fmt(goal - a.steps)} 步`}{st?.source === 'garmin' && st.asOf ? `・Garmin 數據截至 ${st.asOf}` : ''}
           {a.bonus > 0 && <span className="muted">・可多吃 {a.bonus} kcal</span>}
         </div>
       </section>
@@ -135,7 +135,7 @@ export default function Activity({ store }: { store: Store }) {
             <span className="act-icon"><Icon name="walk" size={24} /></span>
             <div className="grow">
               <b>走路</b>
-              <small>{fmt(st.steps)} 步{st.km ? `・${st.km} km` : ''}・{a.walk} kcal・{st.source === 'garmin' ? 'Garmin 同步' : st.source === 'screenshot' ? '截圖匯入' : '手動輸入'}</small>
+              <small>{fmt(st.steps)} 步{st.km ? `・${st.km} km` : ''}・{a.walk} kcal・{st.source === 'garmin' ? `Garmin 同步${st.asOf ? `（截至 ${st.asOf}）` : ''}` : st.source === 'screenshot' ? '截圖匯入' : '手動輸入'}</small>
             </div>
             <button className="icon-btn sm" onClick={removeSteps} aria-label="刪除步數"><Icon name="close" size={16} /></button>
           </div>
