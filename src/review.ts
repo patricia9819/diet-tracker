@@ -138,6 +138,9 @@ export function buildReport(d: AppData) {
     '# App 自動計算的重點指標',
     ...overview(d).flatMap((a) => [`## ${a.title}：${GRADE_TEXT[a.grade]}（${a.verdict}）`, ...a.metrics.map((m) => `- ${m.label}：${m.value}${m.note ? `（${m.note}）` : ''}`)]),
     '',
+    '',
+    crossAnalysis(d),
+    '',
     '# 體態：體重與體組成（最近 45 天）'
   ]
   const ws = sortedWeights(d.weights).filter((w) => w.date >= addDays(today, -45))
@@ -178,4 +181,80 @@ export function buildReport(d: AppData) {
     L.push(act.join('；'))
   }
   return L.filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n')
+}
+
+/** 交叉分析：把三個分頁的數據放在一起比，給顧問找關聯用 */
+export function crossAnalysis(d: AppData) {
+  const p = d.profile!
+  const kg = currentKg(d)
+  const t = targets(p, kg, d.weights)
+  const today = todayISO()
+  const L: string[] = ['# 交叉分析（App 先算好的數字，可直接引用）']
+  const intake = (day: string) => { const ls = d.logs.filter((l) => l.date === day); return ls.length ? sumLogs(ls) : null }
+  const sleepOf = (day: string) => d.garmin?.[day]?.sleep?.min ?? 0
+  const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0)
+  const nz = (xs: number[], unit: string) => { const v = xs.filter((x) => x > 0); return v.length ? `${fmt(avg(v))}${unit}（${v.length} 天有紀錄）` : '沒有紀錄' }
+
+  // 1. 每週趨勢（最近 4 週）
+  L.push('## 每週趨勢（最近 4 週，舊→新；飲食只算有記錄的天）')
+  const ws = withMovingAvg(d.weights)
+  const wAt = (day: string) => { const xs = ws.filter((w) => w.date <= day); return xs.length ? xs[xs.length - 1].avg : NaN }
+  for (let w = 3; w >= 0; w--) {
+    const end = addDays(today, -1 - w * 7), span = days(7, end)
+    const its = span.map(intake).filter((x): x is NonNullable<ReturnType<typeof intake>> => !!x)
+    const g = span.map((day) => d.garmin?.[day]).filter(Boolean) as GarminDay[]
+    const sl = span.map(sleepOf).filter((x) => x > 0)
+    const exMin = d.exercises.filter((e) => span.includes(e.date)).reduce((a, e) => a + e.minutes, 0)
+    const wd = wAt(end) - wAt(addDays(end, -7))
+    L.push(`- ${span[0].slice(5)}～${end.slice(5)}：記錄 ${its.length} 天，平均 ${its.length ? fmt(avg(its.map((x) => x.kcal))) : '—'} 大卡、蛋白質 ${its.length ? Math.round(avg(its.map((x) => x.protein))) : '—'} g；喝水 ${nz(span.map((day) => d.water[day] ?? 0), ' ml')}；步數 ${nz(span.map((day) => d.steps?.[day]?.steps ?? 0), '')}；運動 ${exMin} 分鐘${g.length ? `；熱血時間 ${g.reduce((a, x) => a + (x.im ?? 0), 0)} 分鐘` : ''}${sl.length ? `；睡眠 ${hm(avg(sl))}` : ''}${g.some((x) => x.stress) ? `；壓力 ${Math.round(avg(g.filter((x) => x.stress != null && x.stress >= 0).map((x) => x.stress!)))}` : ''}；體重（7 日平均）${isFinite(wd) ? signed(wd, ' kg') : '—'}`)
+  }
+
+  // 2. 熱量收支：吃進 vs Garmin 消耗，推算的減重速度 vs 實際
+  const span14 = days(14)
+  const both = span14.map((day) => ({ day, i: intake(day), g: d.garmin?.[day]?.kcal })).filter((x) => x.i && x.i.kcal > 600 && x.g?.bmr)
+  if (both.length >= 3) {
+    const burn = avg(both.map((x) => (x.g!.bmr ?? 0) + (x.g!.active ?? 0))), eat = avg(both.map((x) => x.i!.kcal))
+    const pred = ((burn - eat) * 7) / 7700
+    const recent = ws.filter((w) => w.date >= addDays(today, -21))
+    const actual = recent.length >= 2 ? ((recent[recent.length - 1].avg - recent[0].avg) / Math.max(7, (new Date(recent[recent.length - 1].date).getTime() - new Date(recent[0].date).getTime()) / 864e5)) * 7 : NaN
+    L.push('## 熱量收支', `- 有飲食紀錄又有 Garmin 消耗的 ${both.length} 天：平均吃 ${fmt(eat)} 大卡、Garmin 估計消耗 ${fmt(burn)} 大卡（基代＋活動），每天赤字約 ${fmt(burn - eat)} 大卡`,
+      `- 依此推算每週應減 ${r1(pred)} kg；近 3 週體重實際每週 ${isFinite(actual) ? signed(actual, ' kg') : '—'}。兩者差距大時，可能是飲食漏記或份量低估、手錶高估消耗、或水分波動`)
+  }
+
+  // 3. 營養結構
+  const its14 = span14.map(intake).filter((x): x is NonNullable<ReturnType<typeof intake>> => !!x)
+  if (its14.length) {
+    const k = avg(its14.map((x) => x.kcal)), pr = avg(its14.map((x) => x.protein)), c = avg(its14.map((x) => x.carbs)), f = avg(its14.map((x) => x.fat))
+    const lbm = (() => { const w = sortedWeights(d.weights).reverse().find((x) => x.bodyFat != null); return w ? w.kg * (1 - w.bodyFat! / 100) : 0 })()
+    L.push('## 營養結構（最近 14 天有記錄的天）', `- 熱量來源：蛋白質 ${pct(pr * 4, k)}%、碳水 ${pct(c * 4, k)}%、脂肪 ${pct(f * 9, k)}%（目標約 ${pct(t.protein * 4, t.kcal)}／${pct(t.carbs * 4, t.kcal)}／${pct(t.fat * 9, t.kcal)}%）`,
+      `- 蛋白質每公斤體重 ${r1(pr / kg)} g${lbm ? `、每公斤去脂體重 ${r1(pr / lbm)} g` : ''}`)
+    const meals = MEALS.map((m) => ({ m: m.label, k: avg(span14.filter((day) => intake(day)).map((day) => sumLogs(d.logs.filter((l) => l.date === day && l.meal === m.key)).kcal)) }))
+    L.push(`- 各餐平均熱量：${meals.map((x) => `${x.m} ${fmt(x.k)}（${pct(x.k, k)}%）`).join('、')}`)
+    const prot = MEALS.map((m) => ({ m: m.label, v: avg(span14.filter((day) => intake(day)).map((day) => sumLogs(d.logs.filter((l) => l.date === day && l.meal === m.key)).protein)) }))
+    L.push(`- 各餐平均蛋白質：${prot.map((x) => `${x.m} ${Math.round(x.v)} g`).join('、')}`)
+    const freq = new Map<string, number>()
+    for (const l of d.logs.filter((l) => l.date >= span14[0])) freq.set(l.name, (freq.get(l.name) ?? 0) + 1)
+    L.push(`- 最常吃：${[...freq].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([n, c]) => `${n}×${c}`).join('、')}`)
+  }
+
+  // 4. 睡眠、壓力與飲食、活動的關聯
+  const pairs = span14.map((day) => ({ day, s: sleepOf(day), i: intake(day), st: d.steps?.[day]?.steps ?? 0, str: d.garmin?.[day]?.stress, bb: d.garmin?.[day]?.bb?.hi })).filter((x) => x.s > 0)
+  if (pairs.length >= 4) {
+    L.push('## 睡眠、壓力與其他數據（最近 14 天）')
+    const cmp = (label: string, a: typeof pairs, b: typeof pairs, la: string, lb: string) => {
+      const ia = a.filter((x) => x.i), ib = b.filter((x) => x.i)
+      if (a.length >= 2 && b.length >= 2) L.push(`- ${label}：${la} ${a.length} 天 → 平均步數 ${fmt(avg(a.map((x) => x.st)))}${ia.length ? `、吃 ${fmt(avg(ia.map((x) => x.i!.kcal)))} 大卡` : ''}${a.some((x) => x.bb) ? `、身體能量最高 ${Math.round(avg(a.filter((x) => x.bb).map((x) => x.bb!)))}` : ''}；${lb} ${b.length} 天 → 平均步數 ${fmt(avg(b.map((x) => x.st)))}${ib.length ? `、吃 ${fmt(avg(ib.map((x) => x.i!.kcal)))} 大卡` : ''}${b.some((x) => x.bb) ? `、身體能量最高 ${Math.round(avg(b.filter((x) => x.bb).map((x) => x.bb!)))}` : ''}`)
+    }
+    cmp('睡眠長短（當天起床）', pairs.filter((x) => x.s < 390), pairs.filter((x) => x.s >= 420), '睡不到 6.5 小時', '睡滿 7 小時')
+    const withS = pairs.filter((x) => x.str != null && x.str >= 0)
+    if (withS.length >= 4) { const med = [...withS].sort((a, b) => a.str! - b.str!)[Math.floor(withS.length / 2)].str!; cmp('壓力高低', withS.filter((x) => x.str! > med), withS.filter((x) => x.str! <= med), `壓力高於 ${med}`, `壓力 ${med} 以下`) }
+  }
+
+  // 5. 喝水、靜止心率
+  const rhr = days(28).map((day) => d.garmin?.[day]?.hr?.rest).filter((x): x is number => !!x)
+  if (rhr.length >= 10) L.push('## 恢復指標', `- 靜止心率：前兩週平均 ${Math.round(avg(rhr.slice(0, Math.floor(rhr.length / 2))))}、近兩週平均 ${Math.round(avg(rhr.slice(Math.floor(rhr.length / 2))))} bpm（上升可能代表疲勞、睡眠不足或熱量赤字過大）`)
+  const wl = d.waterLog ?? {}
+  const late = span14.map((day) => wl[day] ?? []).flat()
+  if (late.length >= 5) L.push(`- 喝水時段：中午前 ${pct(late.filter(([m]) => m < 720).reduce((a, x) => a + x[1], 0), late.reduce((a, x) => a + x[1], 0))}%、晚上 7 點後 ${pct(late.filter(([m]) => m >= 1140).reduce((a, x) => a + x[1], 0), late.reduce((a, x) => a + x[1], 0))}%`)
+  return L.join('\n')
 }

@@ -119,6 +119,12 @@ export interface Advice {
   tips?: AdviceTip[]
   /** 整體建議：飲食、體態、活動各自的評語 */
   areas?: Partial<Record<'diet' | 'body' | 'move', AdviceArea>>
+  /** 數據之間的關聯：A 影響 B，根據與做法 */
+  links?: { from: string; to: string; finding: string; action: string }[]
+  /** 依重要性排序的調整重點 */
+  priorities?: { title: string; why: string; target: string }[]
+  /** 接下來兩週的計畫 */
+  plan?: { when: string; items: string[] }[]
 }
 
 export interface AdviceArea {

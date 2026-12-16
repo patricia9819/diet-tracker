@@ -42,7 +42,7 @@ export default function Advice({ store }: { store: Store }) {
     setBusy(true); setErr('')
     try {
       const r = await getAdvice(dietBrief(data.profile!), buildReport(data))
-      update((d) => ({ ...d, advice: [...d.advice, { date: todayISO(), text: r.detail, title: r.title, summary: r.summary, tips: r.tips, areas: r.areas }].slice(-20) }))
+      update((d) => ({ ...d, advice: [...d.advice, { date: todayISO(), text: r.detail, title: r.title, summary: r.summary, tips: r.tips, areas: r.areas, links: r.links, priorities: r.priorities, plan: r.plan }].slice(-20) }))
       setIdx(0); setMore(false)
     } catch (e) { setErr(friendlyError(e)) }
     setBusy(false)
@@ -64,7 +64,7 @@ export default function Advice({ store }: { store: Store }) {
         <section className="insight">
           <span className="tag-pill">開始使用</span>
           <h2 className="insight-title"><span>飲食、體態、活動，</span><span>一次看整體</span></h2>
-          <p className="insight-sum">下面是 App 依你最近的紀錄算出的三大面向評估。按「產生整體建議」，Claude 會綜合飲食、體重體脂、步數、運動、睡眠與壓力的所有紀錄，找出彼此的關聯，給你具體可行的調整建議。</p>
+          <p className="insight-sum">下面是 App 依你最近的紀錄算出的三大面向評估。按「產生整體建議」，Claude 會以全方位體態管理顧問的角度，綜合飲食、體重體脂、步數、運動、睡眠、壓力與心率的所有紀錄，找出數據之間的因果關聯，排出最優先的調整，並給你兩週行動計畫。</p>
         </section>
       )}
 
@@ -74,9 +74,41 @@ export default function Advice({ store }: { store: Store }) {
       </div>
       <p className="note">評估依最近 7–14 天的紀錄計算（不含今天）；{cur?.areas ? `Claude 的評語來自${cur.date === todayISO() ? '今天' : fmtDate(cur.date)}的建議。` : '按下方按鈕後會加上 Claude 的評語。'}</p>
 
+      {cur?.priorities?.length ? (
+        <section className="block">
+          <h3 className="sec">最優先的調整</h3>
+          <ol className="rv-pri">
+            {cur.priorities.map((x, i) => (
+              <li key={i}><span className="rv-no">{i + 1}</span><div><b>{x.title}</b><p>{x.why}</p>{x.target && <span className="chip-s accent"><Icon name="target" size={14} />{x.target}</span>}</div></li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+      {cur?.links?.length ? (
+        <section className="block">
+          <h3 className="sec">數據之間的關聯</h3>
+          <div className="rv-links">
+            {cur.links.map((x, i) => (
+              <div className="rv-link" key={i}>
+                <div className="rv-chain"><span>{x.from}</span><Icon name="chevron" size={16} /><span>{x.to}</span></div>
+                <p>{x.finding}</p>
+                {x.action && <p className="rv-do"><Icon name="check" size={15} />{x.action}</p>}
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+      {cur?.plan?.length ? (
+        <section className="block">
+          <h3 className="sec">兩週行動計畫</h3>
+          {cur.plan.map((w) => (
+            <div className="rv-week" key={w.when}><b>{w.when}</b><ul>{w.items.map((it) => <li key={it}>{it}</li>)}</ul></div>
+          ))}
+        </section>
+      ) : null}
       {cur?.tips?.length ? (
         <section className="block">
-          <h3 className="sec">這週可以做的事</h3>
+          <h3 className="sec">明天就能做的事</h3>
           {cur.tips.map((t) => (
             <div className="tip" key={t.text}><Icon name={t.icon} size={22} /><span>{t.text}</span></div>
           ))}
@@ -84,7 +116,7 @@ export default function Advice({ store }: { store: Store }) {
       ) : null}
       {cur?.text && (
         <section className="block">
-          <button className="link-add" onClick={() => setMore(!more)} aria-expanded={more}>{more ? '收起完整分析' : '看完整分析'}<Icon name={more ? 'chevronDown' : 'chevron'} size={16} /></button>
+          <button className="link-add" onClick={() => setMore(!more)} aria-expanded={more}>{more ? '收起完整顧問報告' : '看完整顧問報告'}<Icon name={more ? 'chevronDown' : 'chevron'} size={16} /></button>
           {more && <Md text={cur.text} />}
         </section>
       )}
@@ -99,7 +131,7 @@ export default function Advice({ store }: { store: Store }) {
       <section className="block">
         {loggedDays < 3 && <p className="note">目前飲食紀錄還不多，建議記錄滿 3 天再產生，會比較準。</p>}
         <button className="btn-dark" onClick={run} disabled={busy}>
-          <Icon name="sparkle" size={18} />{busy ? 'Claude 分析中，約 30–90 秒…' : cur ? '重新產生整體建議' : '產生整體建議'}
+          <Icon name="sparkle" size={18} />{busy ? '顧問分析中，約 1–3 分鐘…' : cur ? '重新產生整體建議' : '產生整體建議'}
         </button>
         {err && <div className="alert">{err}</div>}
       </section>

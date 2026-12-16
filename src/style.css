@@ -1126,3 +1126,20 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .rv-pt svg { flex: none; margin-top: 2px; }
 .rv-pt.good svg { color: var(--accent); }
 .rv-pt.fix svg { color: var(--bad); }
+.rv-pri { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.rv-pri li { display: flex; gap: 12px; align-items: flex-start; }
+.rv-pri b { font-size: 15px; }
+.rv-pri p { margin: 4px 0 8px; font-size: 13.5px; line-height: 1.65; color: var(--text); }
+.rv-no { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.rv-links { display: grid; gap: 10px; }
+.rv-link { background: var(--tile); border-radius: 14px; padding: 12px 14px; }
+.rv-chain { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 600; font-size: 14px; }
+.rv-chain span { background: var(--card); border-radius: 8px; padding: 3px 9px; }
+.rv-chain svg { color: var(--accent); }
+.rv-link p { margin: 8px 0 0; font-size: 13.5px; line-height: 1.6; }
+.rv-do { display: flex; gap: 6px; color: var(--accent-2); }
+.rv-do svg { flex: none; margin-top: 3px; }
+.rv-week { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.rv-week:last-child { border-bottom: 0; }
+.rv-week b { font-size: 14px; }
+.rv-week ul { margin: 6px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.75; }

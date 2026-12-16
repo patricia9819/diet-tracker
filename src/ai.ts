@@ -1,5 +1,5 @@
 import { useCap, type SampleFn } from './platform'
-import type { AdviceArea } from './types'
+import type { Advice } from './types'
 
 // 用使用者自己的 Claude 帳號（Claude 頁面的 sample 功能），不需要 API 金鑰。
 let samplePromise: Promise<SampleFn | null> | null = null
@@ -137,56 +137,71 @@ export async function readSteps(photo: Blob | Blob[], today: string): Promise<{ 
   return { days, source: s(r.source), note: s(r.note) }
 }
 
-export interface AdviceResult { title: string; summary: string; tips: { icon: string; text: string }[]; detail: string; areas: Partial<Record<'diet' | 'body' | 'move', AdviceArea>> }
+export type AdviceResult = Required<Pick<Advice, 'title' | 'summary' | 'tips' | 'areas' | 'links' | 'priorities' | 'plan'>> & { detail: string }
 const TIP_ICONS = ['bowl', 'egg', 'bean', 'leaf', 'wheat', 'drop', 'walk', 'moon', 'clock', 'target', 'dumbbell', 'scale']
 
 export async function getAdvice(dietInfo: string, report: string): Promise<AdviceResult> {
   const prompt = [
-    '你是一位溫和、務實的台灣營養師兼運動教練，正在協助使用者減重。請綜合下面使用者「飲食、體態、活動」三方面的所有紀錄，做整體評估並給建議。',
+    '你是一位資深的全方位體態管理顧問，同時具備臨床營養師、運動生理與肌力教練、睡眠與壓力恢復的專業。你的客戶正在減脂，請像一對一的付費顧問那樣，針對她「飲食、體態、活動、睡眠與恢復」的全部數據，做一份全面、深入、彼此連結的評估與建議。',
     '',
-    '使用者的飲食習慣：',
+    '客戶的飲食習慣：',
     dietInfo,
     '',
+    '分析方法：',
+    '1. 先看結果：體重 7 日平均、體脂率、肌肉量、腰圍、內臟脂肪的趨勢，判斷減掉的是脂肪還是肌肉／水分，速度是否合適。',
+    '2. 再找原因：用熱量收支、營養結構（各營養素比例、每公斤蛋白質、各餐分配）、活動量（步數、熱血時間、肌力訓練）、睡眠（時長、深眠／REM、分數）、壓力與身體能量、靜止心率，解釋為什麼會有這個結果。',
+    '3. 把數據串起來：找出至少 3 條「A → B」的因果鏈，例如睡眠短的日子步數與身體能量較低、熱量反而較高；或推算的減重速度與實際不符，代表可能漏記。每條都要引用具體數字（日期、平均值、差距）。資料不夠支持的關聯不要硬說，可以說「值得觀察」。',
+    '4. 排優先順序：找出最能推動結果的 2–3 個槓桿點，說明為什麼先做這個、做到什麼程度（可量化的目標）。',
+    '5. 給計畫：接下來兩週，每週要做什麼、怎麼追蹤。',
+    '',
     '規則：',
-    '- 使用繁體中文，口吻友善，不說教。每個判斷都要有紀錄裡的數字當根據。',
-    '- 要看三者之間的關聯，例如：吃的熱量與體重變化是否吻合、蛋白質與肌力運動是否足以保住肌肉、睡眠與壓力對食慾和恢復的影響、步數與活動消耗。',
-    '- 建議要具體、可以馬上做到，盡量舉出台灣容易買到、符合使用者飲食習慣的食物。',
-    '- 不要出現任何「可能含葷食／五辛／不能吃的成分」「注意素食標示」之類的提醒，使用者自己會把關。',
-    '- 使用者是素食者時，留意蛋白質、維生素 B12、鐵、鈣、鋅與 omega-3 是否可能不足，但只在紀錄顯示有需要時提出。',
-    '- 紀錄太少的面向，請直說資料不足、建議先記錄什麼，不要硬下結論。',
-    '- 不要建議低於安全下限的熱量，也不要做醫療診斷；若數據異常（例如每週減超過 1 公斤、靜止心率明顯上升），建議諮詢醫師或營養師。',
+    '- 使用繁體中文，專業但溫暖，不說教；稱呼對方「你」。先肯定做得好的地方，再談調整。',
+    '- 每個判斷都要有數據根據；不要重複報表上的數字而不解讀。',
+    '- 建議要具體到份量、時間、次數，例如「午餐加 100 g 板豆腐（約 +12 g 蛋白質）」「每週二、四、六各 25 分鐘肌力訓練」。舉台灣容易取得、符合飲食習慣的食物。',
+    '- 不要出現任何「可能含葷食／五辛／不能吃的成分」「注意素食標示」之類的提醒，客戶自己會把關。',
+    '- 素食者若紀錄顯示有需要，可提蛋白質品質與互補、維生素 B12、鐵、鈣、鋅、omega-3。',
+    '- 不要建議低於基礎代謝或安全下限的熱量，不做醫療診斷；若數據異常（每週減超過 1 公斤、靜止心率持續上升、睡眠長期不足 6 小時），建議諮詢醫師或營養師。',
+    '- 紀錄太少的面向，直說資料不足，並說明要補記什麼才能分析。',
     '',
     '只回覆一個 JSON 物件：',
-    '{"title":"目前最重要的一個重點，14 字以內，可用逗號分兩行，例如「體重穩定下降，蛋白質再補一點」",',
-    ' "summary":"80 到 120 字的整體評估：三方面整體狀況如何、最值得肯定與最該調整的各一點",',
+    '{"title":"整體診斷的一句話，16 字以內，可用逗號分兩行",',
+    ' "summary":"120 到 180 字的整體評估：目前在減什麼、速度如何、最大的優勢、最大的瓶頸",',
     ' "areas":{',
-    '   "diet":{"grade":"good|ok|attention","headline":"20 字以內的評語","good":["做得好的地方，20 字以內"],"improve":["可以調整的地方，25 字以內"]},',
+    '   "diet":{"grade":"good|ok|attention","headline":"20 字以內的評語","good":["做得好的地方，25 字以內"],"improve":["可以調整的地方，30 字以內"]},',
     '   "body":{同上},',
-    '   "move":{同上，活動包含步數、運動、睡眠、壓力、身體能量}',
+    '   "move":{同上，活動包含步數、運動、睡眠、壓力、身體能量、心率}',
     ' },',
-    ' "tips":[{"icon":"egg","text":"20 字以內、這週就能做的具體行動"}],',
-    ' "detail":"完整分析，用「## 」做小標題（例如 ## 飲食、## 體態、## 活動與恢復、## 接下來兩週的重點）、「- 」做條列，約 400 到 600 字"}',
-    'good 與 improve 各 1 到 3 項；沒有可說的就給空陣列。',
+    ' "links":[{"from":"原因，8 字以內，例如「睡眠不足」","to":"影響，8 字以內，例如「隔天吃得多」","finding":"數據根據，50 字以內，引用具體數字","action":"對應做法，35 字以內"}],',
+    ' "priorities":[{"title":"槓桿點，12 字以內","why":"為什麼優先，50 字以內","target":"可量化的目標，25 字以內"}],',
+    ' "plan":[{"when":"第 1 週","items":["具體行動，30 字以內"]},{"when":"第 2 週","items":["..."]}],',
+    ' "tips":[{"icon":"egg","text":"20 字以內、明天就能做的一件事"}],',
+    ' "detail":"完整顧問報告，用「## 」做小標題：## 總結、## 體態變化解讀、## 飲食與營養、## 活動與訓練、## 睡眠壓力與恢復、## 數據之間的關聯、## 兩週行動計畫、## 追蹤指標；「- 」做條列，800 到 1200 字"}',
+    'links 3 到 5 條；priorities 2 到 3 個，最重要的放第一個；plan 每週 3 到 5 項；good 與 improve 各 1 到 3 項。',
     `tips 給 3 到 5 個；icon 只能是 ${TIP_ICONS.join('、')} 其中之一（bowl 一般飲食、egg 蛋白質、bean 豆製品、leaf 蔬菜、wheat 全穀、drop 喝水、walk 走路活動、moon 睡眠、clock 用餐時間、target 目標、dumbbell 肌力訓練、scale 體重體脂）。`,
     '',
     '---',
     report
   ].join('\n')
-  const o = (await (await need()).json<Record<string, unknown>>(prompt, { cache: false })) ?? {}
-  const tips = (Array.isArray(o.tips) ? o.tips : []).slice(0, 5).map((x) => {
-    const t = (x ?? {}) as Record<string, unknown>
+  const o = (await (await need()).json<Record<string, unknown>>(prompt, { cache: false, modelTier: 'complex' })) ?? {}
+  const obj = (x: unknown) => (x ?? {}) as Record<string, unknown>
+  const arr = (v: unknown) => (Array.isArray(v) ? v : [])
+  const strs = (v: unknown, n = 3) => arr(v).map(s).filter(Boolean).slice(0, n)
+  const tips = arr(o.tips).slice(0, 5).map((x) => {
+    const t = obj(x)
     return { icon: TIP_ICONS.includes(s(t.icon)) ? s(t.icon) : 'leaf', text: s(t.text) }
   }).filter((t) => t.text)
-  const strs = (v: unknown) => (Array.isArray(v) ? v.map(s).filter(Boolean).slice(0, 3) : [])
   const areas: AdviceResult['areas'] = {}
-  const ar = (o.areas ?? {}) as Record<string, unknown>
+  const ar = obj(o.areas)
   for (const k of ['diet', 'body', 'move'] as const) {
     const x = ar[k] as Record<string, unknown> | undefined
     if (!x) continue
     const g = s(x.grade)
     areas[k] = { grade: g === 'good' || g === 'attention' ? g : 'ok', headline: s(x.headline), good: strs(x.good), improve: strs(x.improve) }
   }
-  return { title: s(o.title) || '整體建議', summary: s(o.summary), tips, detail: s(o.detail), areas }
+  const links = arr(o.links).slice(0, 6).map(obj).map((x) => ({ from: s(x.from), to: s(x.to), finding: s(x.finding), action: s(x.action) })).filter((x) => x.from && x.to)
+  const priorities = arr(o.priorities).slice(0, 3).map(obj).map((x) => ({ title: s(x.title), why: s(x.why), target: s(x.target) })).filter((x) => x.title)
+  const plan = arr(o.plan).slice(0, 4).map(obj).map((x) => ({ when: s(x.when), items: strs(x.items, 6) })).filter((x) => x.when && x.items.length)
+  return { title: s(o.title) || '整體建議', summary: s(o.summary), tips, detail: s(o.detail), areas, links, priorities, plan }
 }
 
 export interface ScaleRead { date: string; time: string; kg: number; bodyFat: number; muscle: number; muscleScore: number | null; visceral: number; bone: number; water: number; bmr: number; bodyAge: number }
