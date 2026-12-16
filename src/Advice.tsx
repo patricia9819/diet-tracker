@@ -3,7 +3,7 @@ import type { useStore } from './store'
 import { friendlyError, getAdvice } from './ai'
 import { Icon } from './icons'
 import { PageHead } from './ui'
-import { dietPrompt } from './diet'
+import { dietBrief } from './diet'
 import type { AdviceArea } from './types'
 import { addDays, fmtDate, todayISO } from './util'
 import { buildReport, GRADE_TEXT, overview, type Area, type Grade } from './review'
@@ -41,7 +41,7 @@ export default function Advice({ store }: { store: Store }) {
   const run = async () => {
     setBusy(true); setErr('')
     try {
-      const r = await getAdvice(dietPrompt(data.profile!), buildReport(data))
+      const r = await getAdvice(dietBrief(data.profile!), buildReport(data))
       update((d) => ({ ...d, advice: [...d.advice, { date: todayISO(), text: r.detail, title: r.title, summary: r.summary, tips: r.tips, areas: r.areas }].slice(-20) }))
       setIdx(0); setMore(false)
     } catch (e) { setErr(friendlyError(e)) }

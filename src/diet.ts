@@ -27,3 +27,13 @@ export function dietPrompt(p: Profile) {
   if (d.key === 'vegan' || d.key === 'lacto') lines.push('使用者不吃蛋（含蛋黃醬、蛋糕等含蛋製品）。')
   return lines.join('\n')
 }
+
+/** 給建議用：只說明飲食類型，讓建議的食物符合習慣，不要求提醒葷食或五辛 */
+export function dietBrief(p: Profile) {
+  const d = DIETS.find((x) => x.key === dietOf(p))!
+  if (d.key === 'omnivore') return '使用者沒有特別的飲食限制（葷食）。'
+  return [
+    `使用者吃「${d.label}」${p.fiveSpices === false ? '、不吃五辛' : ''}。推薦食物時只舉符合這個飲食習慣的。`,
+    '使用者很清楚自己吃的東西都符合飲食習慣：不要評論或提醒紀錄裡的食物可能含葷食、五辛、蛋奶或其他不能吃的成分，也不要提醒選購時看素食標示，直接把它們當成合格的素食來分析。'
+  ].join('\n')
+}
