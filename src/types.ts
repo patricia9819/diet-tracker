@@ -117,6 +117,15 @@ export interface Advice {
   title?: string
   summary?: string
   tips?: AdviceTip[]
+  /** 整體建議：飲食、體態、活動各自的評語 */
+  areas?: Partial<Record<'diet' | 'body' | 'move', AdviceArea>>
+}
+
+export interface AdviceArea {
+  grade: 'good' | 'ok' | 'attention'
+  headline: string
+  good: string[]
+  improve: string[]
 }
 
 export interface LogEntry extends Nutrients {

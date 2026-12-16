@@ -1,4 +1,5 @@
 import { useCap, type SampleFn } from './platform'
+import type { AdviceArea } from './types'
 
 // 用使用者自己的 Claude 帳號（Claude 頁面的 sample 功能），不需要 API 金鑰。
 let samplePromise: Promise<SampleFn | null> | null = null
@@ -136,38 +137,55 @@ export async function readSteps(photo: Blob | Blob[], today: string): Promise<{ 
   return { days, source: s(r.source), note: s(r.note) }
 }
 
-export interface AdviceResult { title: string; summary: string; tips: { icon: string; text: string }[]; detail: string }
-const TIP_ICONS = ['bowl', 'egg', 'bean', 'leaf', 'wheat', 'drop', 'walk', 'moon', 'clock', 'target']
+export interface AdviceResult { title: string; summary: string; tips: { icon: string; text: string }[]; detail: string; areas: Partial<Record<'diet' | 'body' | 'move', AdviceArea>> }
+const TIP_ICONS = ['bowl', 'egg', 'bean', 'leaf', 'wheat', 'drop', 'walk', 'moon', 'clock', 'target', 'dumbbell', 'scale']
 
 export async function getAdvice(dietInfo: string, report: string): Promise<AdviceResult> {
   const prompt = [
-    '你是一位溫和、務實的台灣營養師，正在協助使用者減重。請根據下面使用者最近的飲食、體重與活動紀錄給建議。',
+    '你是一位溫和、務實的台灣營養師兼運動教練，正在協助使用者減重。請綜合下面使用者「飲食、體態、活動」三方面的所有紀錄，做整體評估並給建議。',
     '',
     '使用者的飲食習慣：',
     dietInfo,
     '',
     '規則：',
-    '- 使用繁體中文，口吻友善，不說教。',
+    '- 使用繁體中文，口吻友善，不說教。每個判斷都要有紀錄裡的數字當根據。',
+    '- 要看三者之間的關聯，例如：吃的熱量與體重變化是否吻合、蛋白質與肌力運動是否足以保住肌肉、睡眠與壓力對食慾和恢復的影響、步數與活動消耗。',
     '- 建議要具體、可以馬上做到，盡量舉出台灣容易買到、符合使用者飲食習慣的食物（不要建議肉類、海鮮，或使用者不吃的五辛）。',
     '- 使用者是素食者時，留意蛋白質、維生素 B12、鐵、鈣、鋅與 omega-3 是否可能不足，但只在紀錄顯示有需要時提出。',
-    '- 不要建議低於安全下限的熱量，也不要做醫療診斷；若數據異常（例如每週減超過 1 公斤），建議諮詢醫師或營養師。',
+    '- 紀錄太少的面向，請直說資料不足、建議先記錄什麼，不要硬下結論。',
+    '- 不要建議低於安全下限的熱量，也不要做醫療診斷；若數據異常（例如每週減超過 1 公斤、靜止心率明顯上升），建議諮詢醫師或營養師。',
     '',
     '只回覆一個 JSON 物件：',
-    '{"title":"今天最重要的一個重點，12 字以內，可用逗號分兩行，例如「補足蛋白質，讓能量更穩定」",',
-    ' "summary":"60 到 100 字，說明為什麼與怎麼做",',
-    ' "tips":[{"icon":"egg","text":"20 字以內的具體行動"}],',
-    ' "detail":"完整建議，用「## 」做小標題、「- 」做條列，約 250 到 400 字，先肯定做得好的地方"}',
-    `tips 給 3 到 4 個；icon 只能是 ${TIP_ICONS.join('、')} 其中之一（bowl 一般飲食、egg 蛋白質、bean 豆製品、leaf 蔬菜、wheat 全穀、drop 喝水、walk 走路活動、moon 睡眠、clock 用餐時間、target 目標）。`,
+    '{"title":"目前最重要的一個重點，14 字以內，可用逗號分兩行，例如「體重穩定下降，蛋白質再補一點」",',
+    ' "summary":"80 到 120 字的整體評估：三方面整體狀況如何、最值得肯定與最該調整的各一點",',
+    ' "areas":{',
+    '   "diet":{"grade":"good|ok|attention","headline":"20 字以內的評語","good":["做得好的地方，20 字以內"],"improve":["可以調整的地方，25 字以內"]},',
+    '   "body":{同上},',
+    '   "move":{同上，活動包含步數、運動、睡眠、壓力、身體能量}',
+    ' },',
+    ' "tips":[{"icon":"egg","text":"20 字以內、這週就能做的具體行動"}],',
+    ' "detail":"完整分析，用「## 」做小標題（例如 ## 飲食、## 體態、## 活動與恢復、## 接下來兩週的重點）、「- 」做條列，約 400 到 600 字"}',
+    'good 與 improve 各 1 到 3 項；沒有可說的就給空陣列。',
+    `tips 給 3 到 5 個；icon 只能是 ${TIP_ICONS.join('、')} 其中之一（bowl 一般飲食、egg 蛋白質、bean 豆製品、leaf 蔬菜、wheat 全穀、drop 喝水、walk 走路活動、moon 睡眠、clock 用餐時間、target 目標、dumbbell 肌力訓練、scale 體重體脂）。`,
     '',
     '---',
     report
   ].join('\n')
   const o = (await (await need()).json<Record<string, unknown>>(prompt, { cache: false })) ?? {}
-  const tips = (Array.isArray(o.tips) ? o.tips : []).slice(0, 4).map((x) => {
+  const tips = (Array.isArray(o.tips) ? o.tips : []).slice(0, 5).map((x) => {
     const t = (x ?? {}) as Record<string, unknown>
     return { icon: TIP_ICONS.includes(s(t.icon)) ? s(t.icon) : 'leaf', text: s(t.text) }
   }).filter((t) => t.text)
-  return { title: s(o.title) || '今天的飲食建議', summary: s(o.summary), tips, detail: s(o.detail) }
+  const strs = (v: unknown) => (Array.isArray(v) ? v.map(s).filter(Boolean).slice(0, 3) : [])
+  const areas: AdviceResult['areas'] = {}
+  const ar = (o.areas ?? {}) as Record<string, unknown>
+  for (const k of ['diet', 'body', 'move'] as const) {
+    const x = ar[k] as Record<string, unknown> | undefined
+    if (!x) continue
+    const g = s(x.grade)
+    areas[k] = { grade: g === 'good' || g === 'attention' ? g : 'ok', headline: s(x.headline), good: strs(x.good), improve: strs(x.improve) }
+  }
+  return { title: s(o.title) || '整體建議', summary: s(o.summary), tips, detail: s(o.detail), areas }
 }
 
 export interface ScaleRead { date: string; time: string; kg: number; bodyFat: number; muscle: number; muscleScore: number | null; visceral: number; bone: number; water: number; bmr: number; bodyAge: number }
