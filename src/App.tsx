@@ -11,7 +11,7 @@ import ProfilePage, { ProfileForm } from './Settings'
 import { sortedWeights } from './util'
 import { celebrate, Dialogs } from './dialogs'
 import { Icon } from './icons'
-import { PageHead } from './ui'
+import { PageHead, Sheet } from './ui'
 
 type Tab = 'food' | 'body' | 'move' | 'garden' | 'insight' | 'me'
 
@@ -108,6 +108,7 @@ export default function App() {
         {tab === 'garden' && <Garden store={store} />}
         {tab === 'insight' && <Advice store={store} />}
         {tab === 'me' && <ProfilePage store={store} />}
+        <NavFix />
       </main>
       <nav className="tabs" aria-label="主要功能">
         {TABS.map((t) => (
@@ -119,5 +120,42 @@ export default function App() {
       </nav>
       <Dialogs />
     </div>
+  )
+}
+
+/** 看不到下方功能列時：手動把功能列往上移，並顯示診斷資訊方便回報 */
+function NavFix() {
+  const [open, setOpen] = useState(false)
+  const read = () => { try { return Number(localStorage.getItem('nav-lift') || 0) || 0 } catch { return 0 } }
+  const [lift, setLift] = useState(read)
+  const w = window as unknown as { __navAuto?: number; __navInfo?: Record<string, unknown>; __navApply?: () => void }
+  const set = (v: number) => {
+    setLift(v)
+    try { v ? localStorage.setItem('nav-lift', String(v)) : localStorage.removeItem('nav-lift') } catch { /* 無法儲存 */ }
+    w.__navApply?.()
+  }
+  const vv = window.visualViewport
+  const info = {
+    inner: `${window.innerWidth}×${window.innerHeight}`, screen: `${screen.width}×${screen.height}`, outer: `${window.outerWidth}×${window.outerHeight}`,
+    vv: vv ? `${Math.round(vv.width)}×${Math.round(vv.height)} @${Math.round(vv.offsetTop)}` : '-', dpr: window.devicePixelRatio,
+    frame: window.top === window ? 'top' : 'iframe', auto: w.__navAuto ?? 0, manual: lift, ...w.__navInfo
+  }
+  return (
+    <>
+      <button className="navfix-link" onClick={() => setOpen(true)}>看不到下方功能列？</button>
+      {open && (
+        <Sheet title="調整功能列位置" onClose={() => setOpen(false)} pop>
+          <p className="lead">如果螢幕最下面的功能列被切掉，把它往上移到完整出現為止。這個設定只存在這支手機。</p>
+          <label className="field">往上移 {lift} px
+            <input type="range" min={0} max={200} step={5} value={lift} onChange={(e) => set(Number(e.target.value))} />
+          </label>
+          <div className="btn-pair">
+            <button className="btn-line" onClick={() => set(0)}>恢復預設</button>
+            <button className="btn-dark" onClick={() => setOpen(false)}>完成</button>
+          </div>
+          <p className="note">診斷資訊（截圖給 Claude 可幫助修正）：{Object.entries(info).map(([k, v]) => `${k} ${v}`).join('・')}</p>
+        </Sheet>
+      )}
+    </>
   )
 }

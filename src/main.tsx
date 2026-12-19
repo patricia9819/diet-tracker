@@ -16,22 +16,29 @@ font.href = 'https://fonts.googleapis.com/css2?family=Huninn&display=swap'
 document.head.appendChild(font)
 
 // Claude App 的檢視器有時會讓頁面框比螢幕高，固定在底部的功能列會被切到螢幕外。
-// 用 IntersectionObserver 量出頁面框實際露在螢幕上的範圍，把被遮住的高度記在 --vb-hide。
+// 用 IntersectionObserver 量出頁面框實際露在螢幕上的範圍；量不到時，可在 App 裡手動把功能列往上移。
 ;(() => {
+  const w = window as unknown as { __navAuto: number; __navInfo: Record<string, unknown>; __navApply: () => void }
+  w.__navAuto = 0
+  w.__navInfo = {}
+  w.__navApply = () => {
+    let manual = 0
+    try { manual = Number(localStorage.getItem('nav-lift') || 0) || 0 } catch { /* 無法讀取 */ }
+    document.documentElement.style.setProperty('--vb-hide', Math.max(w.__navAuto, manual) + 'px')
+  }
+  w.__navApply()
   if (typeof IntersectionObserver === 'undefined') return
   const probe = document.createElement('div')
   probe.setAttribute('aria-hidden', 'true')
   probe.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:100%;pointer-events:none;visibility:hidden;z-index:-1'
   document.body.appendChild(probe)
-  let last = -1
-  const apply = (bottom: number) => {
-    const hide = Math.max(0, Math.round(window.innerHeight - bottom))
-    const v = hide > 2 && hide < window.innerHeight * 0.7 ? hide : 0
-    if (v !== last) { last = v; document.documentElement.style.setProperty('--vb-hide', v + 'px') }
-  }
   const io = new IntersectionObserver((es) => {
     const e = es[es.length - 1]
-    if (e.isIntersecting && e.intersectionRect.height > 0) apply(e.intersectionRect.bottom)
+    w.__navInfo = { ioTop: Math.round(e.intersectionRect.top), ioBottom: Math.round(e.intersectionRect.bottom), ioRoot: e.rootBounds ? Math.round(e.rootBounds.height) : null }
+    if (!e.isIntersecting || e.intersectionRect.height <= 0) return
+    const hide = Math.max(0, Math.round(window.innerHeight - e.intersectionRect.bottom))
+    w.__navAuto = hide > 2 && hide < window.innerHeight * 0.7 ? hide : 0
+    w.__navApply()
   }, { threshold: Array.from({ length: 101 }, (_, i) => i / 100) })
   io.observe(probe)
   const re = () => { io.unobserve(probe); io.observe(probe) }
