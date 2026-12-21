@@ -43,7 +43,7 @@ export function FlowerSprite({ f, stage, scale = 1, className = '', soil = true 
       <span className={stage > 0 ? 'sprite-plant sway' : 'sprite-plant'}
         style={{ ...spriteStyle(f, String(stage)), transformOrigin: `50% ${Math.round((1 - pivot) * 1000) / 10}%` }} />
       {/* 成花：土堆蓋在莖的底部前面，看起來是從土裡長出來 */}
-      {soil && pivot > 0 && stage === 4 && f.soil4 && <span className="sprite-soil" style={{ ...spriteStyle(f, '3s'), left: `${f.soil4[0]}%`, top: `${f.soil4[1]}%`, width: `${f.soil4[2]}%`, height: `${f.soil4[3]}%` }} />}
+      {soil && pivot > 0 && stage === 4 && f.soil4 && <span className="sprite-soil" style={{ ...spriteStyle(f, f.atlas.r['4s'] ? '4s' : '3s'), left: `${f.soil4[0]}%`, top: `${f.soil4[1]}%`, width: `${f.soil4[2]}%`, height: `${f.soil4[3]}%` }} />}
     </span>
   )
 }

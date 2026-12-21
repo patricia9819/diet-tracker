@@ -29,7 +29,7 @@ export const flowerSrc = (id: string, _p: 'p') => `flowers/${id}-p.webp`
 /** 花的圖集檔：生長階段與土層在 fXX.webp，花圃用的在 fXX-g.webp */
 export const atlasSrc = (id: string, garden = false) => `flowers/${id}${garden ? '-g' : ''}.webp`
 
-/** 從圖集取出某個部位（'0'–'4' 生長階段、'1s'–'3s' 土層、'g2'–'g4' 花圃用），當作元素的背景 */
+/** 從圖集取出某個部位（'0'–'4' 生長階段、'1s'–'4s' 土層、'g2'–'g4' 花圃用），當作元素的背景 */
 export function spriteStyle(f: Flower, part: string): { backgroundImage: string; backgroundSize: string; backgroundPosition: string; backgroundRepeat: 'no-repeat' } | undefined {
   const g = part.startsWith('g')
   const a = g ? f.gatlas : f.atlas
