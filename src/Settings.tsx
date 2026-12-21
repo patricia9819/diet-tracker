@@ -163,22 +163,23 @@ export function ProfileForm({ store, onboarding, onDone }: { store: Store; onboa
     exerciseAddBack: p?.exerciseAddBack ?? 0.5,
     stepGoal: String(p?.stepGoal ?? 8000),
     waterGoal: String(p?.waterGoal ?? 2000),
-    cup1: String(p?.cups?.[0] ?? 800),
-    cup2: String(p?.cups?.[1] ?? 1100)
+    cup1: String(p?.cups?.[0] ?? 650),
+    cup2: String(p?.cups?.[1] ?? 800),
+    cup3: String(p?.cups?.[2] ?? (p?.cups ? '' : 1100))
   })
 
   const build = (): { profile: Profile; kg: number } | null => {
     const h = parseFloat(f.heightCm), g = parseFloat(f.goalWeight), y = parseInt(f.birthYear), kg = parseFloat(f.currentKg)
     if (!(h > 100 && h < 250) || !(g > 20 && g < 400) || !(y > 1920 && y <= new Date().getFullYear() - 10) || !(kg > 20 && kg < 400)) return null
     const sg = parseInt(f.stepGoal), wg = parseInt(f.waterGoal)
-    const cups = [parseInt(f.cup1), parseInt(f.cup2)].filter((c) => c >= 50 && c <= 3000)
+    const cups = [parseInt(f.cup1), parseInt(f.cup2), parseInt(f.cup3)].filter((c) => c >= 50 && c <= 3000)
     return {
       profile: {
         ...(p ?? {}),
         sex: f.sex as Profile['sex'], birthYear: y, heightCm: h, activity: f.activity, goalWeight: g, weeklyLossKg: f.weeklyLossKg,
         diet: f.diet, fiveSpices: f.fiveSpices, exerciseAddBack: f.exerciseAddBack,
         stepGoal: sg >= 1000 && sg <= 50000 ? sg : 8000, waterGoal: wg >= 500 && wg <= 5000 ? wg : 2000,
-        cups: cups.length ? cups : [800, 1100]
+        cups: cups.length ? cups : [650, 800, 1100], cupsV: 2
       },
       kg
     }
@@ -241,6 +242,7 @@ export function ProfileForm({ store, onboarding, onDone }: { store: Store; onboa
         <label className="field">每日喝水（ml）<input inputMode="numeric" value={f.waterGoal} onChange={(e) => setF({ ...f, waterGoal: e.target.value.replace(/\D/g, '') })} /></label>
         <label className="field">常用杯子 1（ml）<input inputMode="numeric" value={f.cup1} onChange={(e) => setF({ ...f, cup1: e.target.value.replace(/\D/g, '') })} /></label>
         <label className="field">常用杯子 2（ml）<input inputMode="numeric" value={f.cup2} onChange={(e) => setF({ ...f, cup2: e.target.value.replace(/\D/g, '') })} /></label>
+        <label className="field">常用杯子 3（ml，可留空）<input inputMode="numeric" value={f.cup3} onChange={(e) => setF({ ...f, cup3: e.target.value.replace(/\D/g, '') })} /></label>
       </div>
       <label className="field">平常的活動量（不含另外記錄的步數與運動）
         <select value={f.activity} onChange={(e) => setF({ ...f, activity: parseFloat(e.target.value) })}>

@@ -28,7 +28,8 @@ export interface Profile {
   waterGoal?: number
   plan?: WeightPlan
   reminders?: { weight: boolean; meals: boolean; water: boolean }
-  cups?: number[] // 常用杯子容量（ml）
+  cups?: number[] // 常用杯子容量（ml），最多 3 個
+  cupsV?: number // 杯子設定版本（2：已補上 650 ml）
 }
 
 export interface WeightEntry {

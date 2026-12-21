@@ -8,7 +8,7 @@ import { collection, dayFlower, flowerOf, flowerSrc, pickFlower, spriteStyle, ST
 
 type Store = ReturnType<typeof useStore>
 
-export const DEFAULT_CUPS = [800, 1100]
+export const DEFAULT_CUPS = [650, 800, 1100]
 const SLOTS = [9, 11, 13, 15, 17, 19, 21] // 每格代表從這個整點起的兩小時
 
 /** 此刻「應該」喝到多少（9 點到 21 點平均分配） */
@@ -52,7 +52,11 @@ export default function WaterPlant({ store, date, variant = 'food', onOpen }: { 
   const { data, update } = store
   const p = data.profile!
   const goal = p.waterGoal ?? 2000
-  const cups = (p.cups?.length ? p.cups : DEFAULT_CUPS).filter((c) => c > 0)
+  const cups = (p.cups?.length ? p.cups : DEFAULT_CUPS).filter((c) => c > 0).slice(0, 3)
+  // 舊設定只有兩個杯子：補上 650 ml（只做一次）
+  useEffect(() => {
+    if (p.cups?.length === 2 && !p.cupsV) update((d) => d.profile ? { ...d, profile: { ...d.profile, cups: [...new Set([650, ...(d.profile.cups ?? [])])].sort((a, b) => a - b), cupsV: 2 } } : d)
+  }, [p.cups, p.cupsV, update])
   const water = data.water[date] ?? 0
   const log = data.waterLog?.[date] ?? []
   const isToday = date === todayISO()
@@ -188,11 +192,11 @@ export default function WaterPlant({ store, date, variant = 'food', onOpen }: { 
         </div>
       )}
 
-      <div className="water-btns">
+      <div className={cups.length > 2 ? 'water-btns many' : 'water-btns'}>
         <button className="wb undo" onClick={undo} disabled={water <= 0} aria-label="復原上一次喝水"><Icon name="undo" size={18} /></button>
         <button className="wb" onClick={() => add(100)}><Icon name="drop" size={16} />+100</button>
-        {cups.slice(0, 2).map((c, i) => (
-          <button className="wb cup" key={i} onClick={() => add(c)}><Icon name={i === 0 ? 'cup' : 'bottle'} size={17} />{fmt(c)}</button>
+        {cups.map((c, i) => (
+          <button className="wb cup" key={i} onClick={() => add(c)} aria-label={`喝 ${c} ml`}>{cups.length < 3 && <Icon name={i === 0 ? 'cup' : 'bottle'} size={17} />}{fmt(c)}</button>
         ))}
         <button className="wb undo" onClick={() => { setMl(''); setTyping(true) }} aria-label="手動輸入喝水量"><Icon name="pencil" size={17} /></button>
       </div>
