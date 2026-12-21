@@ -165,7 +165,7 @@ export function ProfileForm({ store, onboarding, onDone }: { store: Store; onboa
     waterGoal: String(p?.waterGoal ?? 2000),
     cup1: String(p?.cups?.[0] ?? 650),
     cup2: String(p?.cups?.[1] ?? 800),
-    cup3: String(p?.cups?.[2] ?? (p?.cups ? '' : 1100))
+    cup3: String(p?.cups?.[2] ?? '')
   })
 
   const build = (): { profile: Profile; kg: number } | null => {
@@ -179,7 +179,7 @@ export function ProfileForm({ store, onboarding, onDone }: { store: Store; onboa
         sex: f.sex as Profile['sex'], birthYear: y, heightCm: h, activity: f.activity, goalWeight: g, weeklyLossKg: f.weeklyLossKg,
         diet: f.diet, fiveSpices: f.fiveSpices, exerciseAddBack: f.exerciseAddBack,
         stepGoal: sg >= 1000 && sg <= 50000 ? sg : 8000, waterGoal: wg >= 500 && wg <= 5000 ? wg : 2000,
-        cups: cups.length ? cups : [650, 800, 1100], cupsV: 2
+        cups: cups.length ? cups : [650, 800], cupsV: 3
       },
       kg
     }

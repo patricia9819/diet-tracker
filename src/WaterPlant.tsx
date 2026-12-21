@@ -8,7 +8,7 @@ import { collection, dayFlower, flowerOf, flowerSrc, pickFlower, spriteStyle, ST
 
 type Store = ReturnType<typeof useStore>
 
-export const DEFAULT_CUPS = [650, 800, 1100]
+export const DEFAULT_CUPS = [650, 800]
 const SLOTS = [9, 11, 13, 15, 17, 19, 21] // 每格代表從這個整點起的兩小時
 
 /** 此刻「應該」喝到多少（9 點到 21 點平均分配） */
@@ -53,9 +53,16 @@ export default function WaterPlant({ store, date, variant = 'food', onOpen }: { 
   const p = data.profile!
   const goal = p.waterGoal ?? 2000
   const cups = (p.cups?.length ? p.cups : DEFAULT_CUPS).filter((c) => c > 0).slice(0, 3)
-  // 舊設定只有兩個杯子：補上 650 ml（只做一次）
+  // 杯子設定更新（各只做一次）：v2 補上 650 ml，v3 拿掉 1100 ml
   useEffect(() => {
-    if (p.cups?.length === 2 && !p.cupsV) update((d) => d.profile ? { ...d, profile: { ...d.profile, cups: [...new Set([650, ...(d.profile.cups ?? [])])].sort((a, b) => a - b), cupsV: 2 } } : d)
+    if ((p.cupsV ?? 0) >= 3 || !p.cups?.length) return
+    update((d) => {
+      if (!d.profile) return d
+      let c = d.profile.cups ?? []
+      if (c.length === 2 && !d.profile.cupsV) c = [...new Set([650, ...c])].sort((a, b) => a - b)
+      c = c.filter((x) => x !== 1100)
+      return { ...d, profile: { ...d.profile, cups: c.length ? c : DEFAULT_CUPS, cupsV: 3 } }
+    })
   }, [p.cups, p.cupsV, update])
   const water = data.water[date] ?? 0
   const log = data.waterLog?.[date] ?? []
