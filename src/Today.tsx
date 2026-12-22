@@ -11,6 +11,7 @@ import { Icon } from './icons'
 import { Bar, DateButton, PageHead, Sheet, fmt } from './ui'
 import { ask } from './dialogs'
 import WaterPlant from './WaterPlant'
+import WeekKcal from './WeekKcal'
 
 type Store = ReturnType<typeof useStore>
 
@@ -78,7 +79,7 @@ export default function Today({ store, currentKg, goBody, goGarden }: { store: S
   const swipe = {
     onTouchStart: (e: React.TouchEvent) => {
       const t = e.target as Element
-      touch.current = t.closest('.sheet-bg, .meal-pics, .chips, input, textarea') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }
+      touch.current = t.closest('.sheet-bg, .meal-pics, .chips, .kw, input, textarea') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }
     },
     onTouchEnd: (e: React.TouchEvent) => {
       const t = touch.current; touch.current = null
@@ -90,6 +91,8 @@ export default function Today({ store, currentKg, goBody, goGarden }: { store: S
 
   return (
     <div className="swipe-page" ref={pageRef} {...swipe}>
+      <WaterPlant store={store} date={date} onOpen={goGarden} />
+
       <PageHead title="飲食日誌" en="Food Journal" right={<DateButton value={date} onChange={setDate} />} />
 
       <section className="hero-kcal">
@@ -124,7 +127,7 @@ export default function Today({ store, currentKg, goBody, goGarden }: { store: S
         ))}
       </section>
 
-      <WaterPlant store={store} date={date} onOpen={goGarden} />
+      <WeekKcal logs={data.logs} end={date} target={t.kcal} />
 
       <button className="weight-row" onClick={goBody}>
         <Icon name="scale" size={22} />
