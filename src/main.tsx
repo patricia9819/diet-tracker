@@ -32,13 +32,18 @@ document.head.appendChild(font)
   probe.setAttribute('aria-hidden', 'true')
   probe.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:100%;pointer-events:none;visibility:hidden;z-index:-1'
   document.body.appendChild(probe)
+  let timer: ReturnType<typeof setTimeout> | undefined
   const io = new IntersectionObserver((es) => {
     const e = es[es.length - 1]
     w.__navInfo = { ioTop: Math.round(e.intersectionRect.top), ioBottom: Math.round(e.intersectionRect.bottom), ioRoot: e.rootBounds ? Math.round(e.rootBounds.height) : null }
     if (!e.isIntersecting || e.intersectionRect.height <= 0) return
     const hide = Math.max(0, Math.round(window.innerHeight - e.intersectionRect.bottom))
-    w.__navAuto = hide > 2 && hide < window.innerHeight * 0.7 ? hide : 0
-    w.__navApply()
+    // 等數值穩定再套用，避免捲動中功能列跟著跳
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      w.__navAuto = hide > 2 && hide < window.innerHeight * 0.7 ? hide : 0
+      w.__navApply()
+    }, 350)
   }, { threshold: Array.from({ length: 101 }, (_, i) => i / 100) })
   io.observe(probe)
   const re = () => { io.unobserve(probe); io.observe(probe) }

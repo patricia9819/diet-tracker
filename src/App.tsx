@@ -87,7 +87,7 @@ export default function App() {
   }
 
   const currentKg = sortedWeights(data.weights).pop()?.kg ?? data.profile.goalWeight
-  const go = (t: Tab) => { setTab(t); window.scrollTo(0, 0) }
+  const go = (t: Tab) => { setTab(t); document.getElementById('root')?.scrollTo(0, 0) }
 
   return (
     <div className={tab === 'garden' ? 'app garden-app' : 'app'}>
