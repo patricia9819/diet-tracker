@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { useStore } from './store'
 import { MEALS, mealPhotos, type LogEntry, type Meal } from './types'
-import { addDays, r1, sortedWeights, sumLogs, targets, todayISO } from './util'
+import { addDays, r1, sumLogs, targets, todayISO } from './util'
 import MenuCard from './MenuCard'
 import { FlowerDiary } from './Garden'
 import AddFood from './AddFood'
@@ -14,7 +14,6 @@ import WaterPlant from './WaterPlant'
 import WeekKcal from './WeekKcal'
 
 type Store = ReturnType<typeof useStore>
-
 
 const defaultMeal = (): Meal => {
   const h = new Date().getHours()
@@ -49,12 +48,6 @@ export default function Today({ store, currentKg, goBody, goGarden }: { store: S
     if (rem.meals && hour >= 20 && !has('dinner')) todos.push({ icon: 'leaf', text: '晚餐還沒記' })
   }
   const st = streak(data)
-
-  // 今日體重與上一次相比
-  const ws = sortedWeights(data.weights).filter((w) => w.date <= date)
-  const wToday = ws.length && ws[ws.length - 1].date === date ? ws[ws.length - 1] : null
-  const wPrev = wToday ? ws[ws.length - 2] : null
-  const delta = wToday && wPrev ? r1(wToday.kg - wPrev.kg) : null
 
   const removeLog = async (id: string, name: string) => {
     if (await ask(`刪除「${name}」？`, '刪除')) update((d) => ({ ...d, logs: d.logs.filter((l) => l.id !== id) }))
@@ -128,18 +121,6 @@ export default function Today({ store, currentKg, goBody, goGarden }: { store: S
       </section>
 
       <WeekKcal logs={data.logs} end={date} target={t.kcal} />
-
-      <button className="weight-row" onClick={goBody}>
-        <Icon name="scale" size={22} />
-        <span className="grow">{isToday ? '今日體重' : '當日體重'}</span>
-        {wToday ? (
-          <>
-            <span className="weight-val">{wToday.kg}<small>kg</small></span>
-            {delta !== null && delta !== 0 && <span className={delta < 0 ? 'delta down' : 'delta up'}>{delta < 0 ? '▼' : '▲'} {delta > 0 ? '+' : ''}{delta}</span>}
-          </>
-        ) : <span className="muted small">尚未記錄</span>}
-        <Icon name="chevron" size={18} className="chev" />
-      </button>
 
       <section className="block">
         <div className="sec-row">
