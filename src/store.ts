@@ -5,7 +5,7 @@ import { useCap } from './platform'
 /*
  * 儲存位置：
  * - 在 Claude 頁面裡：存在你 Claude 帳號的私人空間（data/users/<你的 id>/），只有你看得到，換手機也在。
- *   拆成「main」（個人資料、自訂食物、建議）和每月一份（m-2026-11：飲食、體重、喝水、運動）。
+ *   拆成「main」（個人資料、自訂食物、建議、花房）和每月一份（m-2026-11：飲食、體重、喝水、運動）。
  * - 其他地方（例如 GitHub Pages）：存在這支手機的瀏覽器。
  */
 const LOCAL_KEY = 'diet-tracker-v1'
@@ -23,7 +23,7 @@ export const empty = (): AppData => ({ version: 1, profile: null, weights: [], l
 type Docs = Record<string, Record<string, unknown>>
 
 function split(d: AppData): Docs {
-  const docs: Docs = { main: { profile: d.profile, customFoods: d.customFoods, advice: d.advice } }
+  const docs: Docs = { main: { profile: d.profile, customFoods: d.customFoods, advice: d.advice, ...(d.greenhouse && Object.keys(d.greenhouse).length ? { greenhouse: d.greenhouse } : {}) } }
   const m = (date: string) => {
     const k = 'm-' + date.slice(0, 7)
     return (docs[k] ??= { logs: [], weights: [], water: {}, exercises: [], steps: {}, waterLog: {}, garden: {} }) as { logs: unknown[]; weights: unknown[]; water: Record<string, number>; exercises: unknown[]; steps: Record<string, unknown>; waterLog: Record<string, unknown>; garden: Record<string, string>; garmin?: Record<string, unknown> }
@@ -53,6 +53,7 @@ function join(docs: Docs): AppData {
     d.profile = main.profile ?? null
     d.customFoods = main.customFoods ?? []
     d.advice = main.advice ?? []
+    if (main.greenhouse) d.greenhouse = main.greenhouse
   }
   for (const [k, v] of Object.entries(docs)) {
     if (k.startsWith('p-')) {

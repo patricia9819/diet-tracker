@@ -3,6 +3,9 @@ import type { useStore } from './store'
 import type { AppData } from './types'
 import { atlasSrc, collection, dayFlower, flowerOf, spriteStyle, stageStyle, STAGES, stageOf, type Flower } from './garden'
 import { fmtDate, todayISO } from './util'
+import { clock, lightAt, phaseName, rng } from './daylight'
+import { greenhouseAssets } from './greenhouse'
+import Greenhouse from './Greenhouse'
 import layout from '../public/garden/spots.json'
 import propsMeta from '../public/garden/props.json'
 
@@ -18,13 +21,6 @@ const POOL_FLOWER = 'f78'
 const px = (x: number) => `${(x / W) * 100}%`
 const py = (y: number) => `${(y / H) * 100}%`
 
-/** 一小叢：同一種花種 3 株，前後錯開 */
-/** 依日期產生固定的亂數，每次打開花園，同一天的花叢長得都一樣 */
-function rng(seed: string) {
-  let h = 2166136261
-  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
-  return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296
-}
 /** 一小叢花：盛開的花 2–4 朵左右排開、前後交錯，後面襯綠葉，偶爾一個花苞。
  *  朵數依花的外形決定：大朵圓花（牡丹、繡球）2–3 朵、一般 3 朵、細長花（鬱金香、鈴蘭）4 朵 */
 const BIG_BLOOM = new Set(['f00', 'f12', 'f13', 'f18', 'f22', 'f30', 'f46', 'f55', 'f60', 'f41', 'f62'])   // 大朵圓花
@@ -51,33 +47,13 @@ function clump(date: string, id: string, bw: number) {
   return stems
 }
 
-// 一天中的光線：[分鐘, 色調 r, g, b, 濃度, 燈光, 星星]
-const KEYS: [number, number, number, number, number, number, number][] = [
-  // 夜晚只把天空換成夜空，地面只稍微變暗、偏紫，保持溫暖明亮
-  [0, 168, 156, 206, 0.24, 1, 1],
-  [300, 168, 156, 206, 0.24, 1, 1],
-  [360, 236, 186, 200, 0.22, 0.5, 0.35],
-  [450, 255, 226, 196, 0.1, 0, 0],
-  [720, 255, 255, 255, 0, 0, 0],
-  [960, 255, 218, 170, 0.1, 0, 0],
-  [1050, 248, 178, 128, 0.24, 0.25, 0.1],
-  [1110, 196, 160, 196, 0.26, 0.85, 0.6],
-  [1200, 168, 156, 206, 0.24, 1, 1],
-  [1440, 168, 156, 206, 0.24, 1, 1]
-]
-function lightAt(m: number) {
-  const i = KEYS.findIndex((k) => k[0] > m)
-  const a = KEYS[i - 1], b = KEYS[i]
-  const t = (m - a[0]) / (b[0] - a[0])
-  const mix = (k: number) => a[k] + (b[k] - a[k]) * t
-  return { tint: `rgb(${mix(1) | 0} ${mix(2) | 0} ${mix(3) | 0})`, alpha: mix(4), lamps: mix(5), stars: mix(6) }
-}
-const phaseName = (m: number) => (m < 300 ? '深夜' : m < 420 ? '清晨' : m < 660 ? '早上' : m < 810 ? '中午' : m < 1020 ? '午後' : m < 1110 ? '黃昏' : m < 1260 ? '晚上' : '深夜')
-
 /** 點一下會動的物件（座標是背景圖 1536×1024 的像素） */
 type Fx = 'sun' | 'moon' | 'lampL' | 'lampR' | 'door' | 'vinesL' | 'vinesR'
 const inEllipse = (x: number, y: number, cx: number, cy: number, rx: number, ry: number) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1
 const inRect = (x: number, y: number, l: number, t: number, r: number, b: number) => x >= l && x <= r && y >= t && y <= b
+/** 花房門口（鏡頭推近的中心），和點了會走進去的範圍：正面的山牆與門 */
+const ENTRANCE = { x: 912, y: 452 }
+const DOORWAY: [number, number, number, number][] = [[765, 150, 1012, 604], [962, 295, 1056, 604]]
 const PROPS = propsMeta.props as Record<string, { x: number; y: number; w: number; h: number; ax: number }>
 
 /** 開花後會長到溫室藤蔓上的花：紫藤花 f05、玫瑰 f04、白玫瑰 f21 */
@@ -123,24 +99,6 @@ export default function GardenScene({ store }: { store: Store }) {
   const fxKey = (k: Fx) => `${k}-${fx[k] ?? 0}`
   // 換成另一組相同的動畫名稱，就能重播動畫又不用重建元素（藤蔓不會重新淡入）
   const fxCls = (k: Fx) => (fx[k] ? ` jig${fx[k]! % 2}` : '')
-  const onSceneTap = (e: React.MouseEvent) => {
-    if ((e.target as Element).closest('.plant, button')) return
-    const r = sceneRef.current!.getBoundingClientRect()
-    const x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H
-    const hit = (): Fx | null => {
-      if (sun && inEllipse(x, y, sun.x, sun.y, 85, 85)) return 'sun'
-      if (moon && light.stars > 0.2 && inEllipse(x, y, moon.x, moon.y, 75, 75)) return 'moon'
-      if (inRect(x, y, 276, 212, 366, 350)) return 'lampL'
-      if (inRect(x, y, 1392, 326, 1462, 426)) return 'lampR'
-      if (inRect(x, y, 962, 295, 1056, 592)) return 'door'
-      if (inRect(x, y, 480, 170, 760, 480)) return 'vinesL'
-      if (inRect(x, y, 1020, 150, 1300, 520)) return 'vinesR'
-      return null
-    }
-    const k = hit()
-    if (k) jig(k)
-  }
-
   // 手機上場景比螢幕寬：一開始捲到中間（溫室和步道），可以左右滑動看整座花園
   const scroller = useRef<HTMLDivElement>(null)
   const [hint, setHint] = useState(true)
@@ -153,11 +111,71 @@ export default function GardenScene({ store }: { store: Store }) {
     return () => clearTimeout(t)
   }, [])
 
+  // 走進花房：門動一下、鏡頭往門口推近，再換成花房裡面。花園留著不拆掉，回來時還在原本的位置
+  const [inside, setInside] = useState(false)
+  const [moving, setMoving] = useState<'in' | 'out' | ''>('')
+  const left = useRef(0)
+  const wrap = useRef<HTMLDivElement>(null)
+  const enter = () => {
+    const el = scroller.current, sc = sceneRef.current
+    if (moving || !el || !sc) return
+    jig('door'); setHint(false)
+    left.current = el.scrollLeft
+    wrap.current!.style.setProperty('--gx', `${(ENTRANCE.x / W) * sc.offsetWidth - el.scrollLeft}px`)
+    wrap.current!.style.setProperty('--gy', `${(ENTRANCE.y / H) * 100}%`)
+    setMoving('in')
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+    setTimeout(() => { setInside(true); setMoving('') }, calm ? 60 : 720)
+  }
+  const exit = () => { setInside(false); setMoving('out'); setTimeout(() => setMoving(''), 520) }
+  // 花房比花園的圖高一點：進來時把頁面捲到整間花房都看得到（下面的按鈕不被功能列擋住），出去時捲回原本的位置
+  const pageTop = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    const page = document.getElementById('root'), box = wrap.current
+    if (!page || !box) return
+    if (!inside) {
+      if (scroller.current && left.current) scroller.current.scrollLeft = left.current
+      if (pageTop.current !== null) { page.scrollTop = pageTop.current; pageTop.current = null }
+      return
+    }
+    pageTop.current = page.scrollTop
+    const r = box.getBoundingClientRect(), floor = document.querySelector('.tabs')?.getBoundingClientRect().top ?? innerHeight
+    const dy = r.top < 0 ? r.top : Math.min(Math.max(0, r.bottom + 6 - floor), r.top)
+    if (dy) page.scrollTop += dy
+  }, [inside])
+  // 花園的圖載好之後，趁空檔先把花房的圖載進來
+  const stars = useRef(0); stars.current = light.stars
+  useEffect(() => {
+    if (!bgReady) return
+    const t = setTimeout(() => greenhouseAssets(stars.current).forEach((u) => { new Image().src = u }), 1800)
+    return () => clearTimeout(t)
+  }, [bgReady])
+
   // 太陽 06:00–18:30 從花房屋頂後方升起、劃過右上方天空、落到右邊樹後；月亮 18:00–06:00（在右上方的天空）
   const sunP = (m - 360) / 750
   const moonP = ((m - 1080 + 1440) % 1440) / 720
   const sun = sunP >= 0 && sunP <= 1 ? { x: 1080 + 360 * sunP, y: 255 - Math.sin(Math.PI * sunP) * 185 } : null
   const moon = moonP >= 0 && moonP <= 1 ? { x: 1250 + 190 * moonP, y: 150 - Math.sin(Math.PI * moonP) * 62 } : null   // 留在右上方的夜空，不壓到溫室屋頂
+
+  const onSceneTap = (e: React.MouseEvent) => {
+    if ((e.target as Element).closest('.plant, button')) return
+    const r = sceneRef.current!.getBoundingClientRect()
+    const x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H
+    const hit = (): Fx | null => {
+      if (sun && inEllipse(x, y, sun.x, sun.y, 85, 85)) return 'sun'
+      if (moon && light.stars > 0.2 && inEllipse(x, y, moon.x, moon.y, 75, 75)) return 'moon'
+      if (inRect(x, y, 276, 212, 366, 350)) return 'lampL'
+      if (inRect(x, y, 1392, 326, 1462, 426)) return 'lampR'
+      if (DOORWAY.some((b) => inRect(x, y, ...b))) return 'door'
+      if (inRect(x, y, 480, 170, 760, 480)) return 'vinesL'
+      if (inRect(x, y, 1020, 150, 1300, 520)) return 'vinesR'
+      if (inRect(x, y, 580, 300, 1335, 600)) return 'door'   // 花房其他玻璃的地方
+      return null
+    }
+    const k = hit()
+    if (k === 'door') enter()
+    else if (k) jig(k)
+  }
 
   type Item = { key: string; group: string; f: Flower; part: string; w: number; h: number; x: number; y: number; rot: number; flip: boolean; label: string; delay: number; back?: boolean; lead?: boolean; today?: boolean }
   const items: Item[] = []
@@ -202,9 +220,9 @@ export default function GardenScene({ store }: { store: Store }) {
   items.sort((a, b) => a.y - b.y)
 
   return (
-    <div className="scene-wrap">
-      <div className="scene-scroll" ref={scroller} onScroll={() => { if (ready.current && hint) setHint(false) }}>
-        <div ref={sceneRef} onClick={onSceneTap} className={'scene' + (night ? ' night' : '')} style={{ backgroundImage: `url(${BACKDROP_LQIP})` }} role="img" aria-label={`我的花園，${phaseName(m)}，種了 ${planted.length} 叢花`}>
+    <div className={'scene-wrap' + (moving ? ` going-${moving}` : '')} ref={wrap}>
+      <div className="scene-scroll" hidden={inside} ref={scroller} onScroll={() => { if (ready.current && hint) setHint(false) }}>
+        <div ref={sceneRef} onClick={onSceneTap} className={'scene' + (night ? ' night' : '')} style={{ backgroundImage: `url(${BACKDROP_LQIP})` }} role="group" aria-label={`我的花園，${phaseName(m)}，種了 ${planted.length} 叢花`}>
           <img className={'scene-bg backdrop' + (bgReady ? ' ready' : '')} src="garden/backdrop.webp" alt="" draggable={false} fetchPriority="high"
             ref={(el) => { if (el?.complete && el.naturalWidth && !bgReady) setBgReady(true) }} onLoad={() => setBgReady(true)} />
           {light.stars > 0 && <img className="scene-bg night-sky" src="garden/night-sky.webp" alt="" draggable={false} style={{ opacity: light.stars }} />}
@@ -255,6 +273,7 @@ export default function GardenScene({ store }: { store: Store }) {
             )
           })}
 
+          <button className="go-in" style={{ left: px(908), top: py(612) }} onClick={enter}>進花房</button>
           <span className="tint" style={{ background: light.tint, opacity: light.alpha }} />
           <span className="lamps" style={{ opacity: light.lamps }}>
             <i style={{ left: px(320), top: py(268) }} /><i style={{ left: px(942), top: py(318) }} /><i style={{ left: px(1428), top: py(372) }} />
@@ -274,8 +293,9 @@ export default function GardenScene({ store }: { store: Store }) {
           )}
         </div>
       </div>
-      <span className="scene-time">{phaseName(m)} {String(now.getHours()).padStart(2, '0')}:{String(now.getMinutes()).padStart(2, '0')}</span>
-      {hint && <span className="scene-hint" aria-hidden="true">‹ 左右滑動看整座花園 ›</span>}
+      {inside && <Greenhouse store={store} minutes={m} onExit={exit} />}
+      {!inside && <span className="scene-time">{phaseName(m)} {clock(m)}</span>}
+      {hint && !inside && <span className="scene-hint" aria-hidden="true">‹ 左右滑動看整座花園 ›</span>}
     </div>
   )
 }

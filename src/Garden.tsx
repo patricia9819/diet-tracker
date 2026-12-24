@@ -10,6 +10,7 @@ import { Icon } from './icons'
 import { NavArrows, Sheet, fmt, useSwipeNav } from './ui'
 import type React from 'react'
 import GardenScene from './GardenScene'
+import { POTS } from './greenhouse'
 
 type Store = ReturnType<typeof useStore>
 
@@ -43,8 +44,9 @@ export default function Garden({ store }: { store: Store }) {
 
       <GardenScene store={store} />
       <div className="scene-stats">
-        <span>{+today.slice(5, 7)} 月已開 <b>{bloomsThisMonth}</b> 朵</span>
-        <span>花園裡共 <b>{Object.keys(data.water).filter((d) => d < today && stageOf(data.water[d], goal) === 4).length}</b> 叢</span>
+        <span>{+today.slice(5, 7)} 月開 <b>{bloomsThisMonth}</b> 朵</span>
+        <span>花園 <b>{Object.keys(data.water).filter((d) => d < today && stageOf(data.water[d], goal) === 4).length}</b> 叢</span>
+        <span>花房 <b>{POTS.filter((p) => flowerOf(data.greenhouse?.[p.id]?.f)).length}</b>/{POTS.length}</span>
         <span>圖鑑 <b>{got.size}</b>/{FLOWERS.length}</span>
       </div>
 
@@ -81,7 +83,7 @@ export default function Garden({ store }: { store: Store }) {
             </button>
           ))}
         </div>
-        <p className="g-hint">還沒收集的花是灰色剪影。每天第一次澆水時，會優先抽還沒收集過的花。種過紫藤花或玫瑰，溫室兩側的藤蔓也會開花。</p>
+        <p className="g-hint">還沒收集的花是灰色剪影。每天第一次澆水時，會優先抽還沒收集過的花。種過紫藤花或玫瑰，花房兩側的藤蔓也會開花。開過的花都能種進花房的盆栽。</p>
       </section>
 
       {dex && <DexSheet f={dex} info={got.get(dex.id)} onClose={() => setDex(null)} />}
