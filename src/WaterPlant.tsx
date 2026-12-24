@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { useStore } from './store'
 import { Icon } from './icons'
 import { fmt, Sheet } from './ui'
 import { todayISO } from './util'
 import { toast } from './dialogs'
 import { collection, dayFlower, flowerOf, flowerSrc, pickFlower, spriteStyle, STAGES, stageOf, type Flower } from './garden'
+import { placeName, places, settle } from './places'
+import { potOf } from './greenhouse'
 
 type Store = ReturnType<typeof useStore>
 
@@ -74,6 +76,8 @@ export default function WaterPlant({ store, date, variant = 'food', onOpen }: { 
   const f = flowerOf(dayFlower(data, date))
   const thirsty = (p.reminders?.water ?? true) && isToday && stage >= 0 && stage < 4 && water < shouldBy(goal) - 300 && new Date().getHours() >= 11
   const big = variant === 'garden'
+  const place = useMemo(() => places(data).get(date), [data, date])   // 種在花圃還是花房的哪一盆
+  const where = place && placeName(place).split('・')
 
   // 動畫狀態
   const [drops, setDrops] = useState<{ id: number; ml: number }[]>([])
@@ -97,7 +101,7 @@ export default function WaterPlant({ store, date, variant = 'food', onOpen }: { 
         setBloom((b) => b + 1)
         const isNew = !wasCollected.current
         setTimeout(() => setCard({ f, isNew }), 900)
-      } else if (stage === 0) toast(`種下了今天的花：${f.name}`)
+      } else if (before.stage < 0) toast(`今天的${f.name}種在${potOf(place ?? '') ? '花房' : '花園'}了`)
       else toast(`${f.name}長到「${STAGES[stage]}」了`)
     }
   }, [stage, f, isToday])
@@ -105,16 +109,20 @@ export default function WaterPlant({ store, date, variant = 'food', onOpen }: { 
   const add = (ml: number) => {
     const now = new Date()
     const minute = now.getHours() * 60 + now.getMinutes()
+    // 先抽好再更新：雲端還沒讀完時，這個更新會重新套用一次，不能抽到另一種花、另一個位置
+    const dice = Math.random()
+    let drawn: string | undefined
     update((d) => {
       const planted = d.garden?.[date]
       if (!planted) wasCollected.current = false
-      const fid = planted ?? pickFlower(d, date)
+      const fid = planted ?? (drawn ??= pickFlower(d, date))
       if (!planted) wasCollected.current = collection(d).has(fid)
       return {
         ...d,
         water: { ...d.water, [date]: (d.water[date] ?? 0) + ml },
         waterLog: isToday ? { ...d.waterLog, [date]: [...(d.waterLog?.[date] ?? []), [minute, ml]] } : d.waterLog,
-        garden: { ...d.garden, [date]: fid }
+        garden: { ...d.garden, [date]: fid },
+        spots: settle(d, date, fid, dice)
       }
     })
     const id = ++nid.current
@@ -178,6 +186,7 @@ export default function WaterPlant({ store, date, variant = 'food', onOpen }: { 
             {onOpen && <span className="go-garden">花園<Icon name="chevron" size={14} /></span>}
           </div>
           {big && f && stage >= 0 && <div className="plant-words">{f.words}</div>}
+          {big && where && <div className="plant-place">種在{where[0]}{where[1] && <>・<span>{where[1]}</span></>}</div>}
           <div className="plant-ml"><b>{fmt(water)}</b><span> / {fmt(goal)} ml</span></div>
           {!big && <div className="plant-bar"><span style={{ width: `${Math.min(100, pct * 100)}%` }} /></div>}
           <p className="plant-msg" aria-live="polite">{message(water, goal, isToday, f?.name)}</p>
@@ -237,7 +246,8 @@ export default function WaterPlant({ store, date, variant = 'food', onOpen }: { 
             <img className="bloom-portrait" src={flowerSrc(card.f.id, 'p')} alt={card.f.name} />
             <h3>{card.f.name}</h3>
             <p>{card.f.words}</p>
-            <p className="muted small">{card.isNew ? '第一次種出這種花，已收進「花園 → 花卉圖鑑」。' : '這種花之前就收集過了，花園裡又多了一朵。'}</p>
+            <p className="muted small">{card.isNew ? '第一次種出這種花，已收進「花園 → 花卉圖鑑」。' : '這種花之前就收集過了，又多種了一朵。'}</p>
+            {place && <p className="muted small">種在{placeName(place)}</p>}
             <button className="btn-dark" onClick={() => setCard(null)}>好</button>
           </div>
         </Sheet>

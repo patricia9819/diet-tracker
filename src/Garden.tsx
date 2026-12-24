@@ -10,7 +10,8 @@ import { Icon } from './icons'
 import { NavArrows, Sheet, fmt, useSwipeNav } from './ui'
 import type React from 'react'
 import GardenScene from './GardenScene'
-import { POTS } from './greenhouse'
+import { places } from './places'
+import { POTS, potOf } from './greenhouse'
 
 type Store = ReturnType<typeof useStore>
 
@@ -32,6 +33,9 @@ export default function Garden({ store }: { store: Store }) {
   const navLabel = isToday ? '今天' : fmtDate(gDate)
   const navProps = { label: navLabel, onPrev: addDays(gDate, -1) >= firstDay ? () => swipe.move(-1) : undefined, onNext: !isToday ? () => swipe.move(1) : undefined }
   const { tasks, done } = dayTasks(data, gDate)
+  // 開好的花種在花園（花圃、噴水池、藤蔓）和花房各有幾叢
+  const planted = useMemo(() => [...places(data, today)].filter(([d]) => stageOf(data.water[d], goal) === 4).map(([, s]) => s), [data, today, goal])
+  const inPots = planted.filter((s) => potOf(s)).length
   const bloomsThisMonth = Object.keys(data.water).filter((d) => d.startsWith(today.slice(0, 7)) && stageOf(data.water[d], goal) === 4).length
 
   return (
@@ -45,15 +49,15 @@ export default function Garden({ store }: { store: Store }) {
       <GardenScene store={store} />
       <div className="scene-stats">
         <span>{+today.slice(5, 7)} 月開 <b>{bloomsThisMonth}</b> 朵</span>
-        <span>花園 <b>{Object.keys(data.water).filter((d) => d < today && stageOf(data.water[d], goal) === 4).length}</b> 叢</span>
-        <span>花房 <b>{POTS.filter((p) => flowerOf(data.greenhouse?.[p.id]?.f)).length}</b>/{POTS.length}</span>
+        <span>花園 <b>{planted.length - inPots}</b> 叢</span>
+        <span>花房 <b>{inPots}</b>/{POTS.length}</span>
         <span>圖鑑 <b>{got.size}</b>/{FLOWERS.length}</span>
       </div>
 
       <div className="g-swipe" ref={swipe.ref} {...swipe.handlers}>
       <section className="g-card layered">
         <h2 className="g-sec g-sec-nav">{isToday ? '今日花朵' : '當天花朵'}<NavArrows {...navProps} /></h2>
-        {isToday && <p className="g-sub">每天第一次澆水時抽一種花</p>}
+        {isToday && <p className="g-sub">每天第一次澆水時抽一種花，隨機種在花園或花房</p>}
         <WaterPlant key={gDate} store={store} date={gDate} variant="garden" />
       </section>
 
@@ -83,7 +87,7 @@ export default function Garden({ store }: { store: Store }) {
             </button>
           ))}
         </div>
-        <p className="g-hint">還沒收集的花是灰色剪影。每天第一次澆水時，會優先抽還沒收集過的花。種過紫藤花或玫瑰，花房兩側的藤蔓也會開花。開過的花都能種進花房的盆栽。</p>
+        <p className="g-hint">還沒收集的花是灰色剪影。每天第一次澆水時，會優先抽還沒收集過的花。每天的花會隨機種在花園的花圃或花房的盆栽裡，喝水達標開了花就會留下來。種過紫藤花或玫瑰，花房兩側的藤蔓也會開花。</p>
       </section>
 
       {dex && <DexSheet f={dex} info={got.get(dex.id)} onClose={() => setDex(null)} />}

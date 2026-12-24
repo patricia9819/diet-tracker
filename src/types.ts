@@ -158,7 +158,7 @@ export interface AppData {
   waterLog?: Record<string, [number, number][]> // date -> [當天第幾分鐘, ml]，畫喝水時間軸用
   garmin?: Record<string, GarminDay> // date -> Garmin 健康數據
   garden?: Record<string, string> // date -> 當天抽到的花（flowers/manifest.json 的 id）
-  greenhouse?: Record<string, { f: string; d: string }> // 花房的盆栽編號 -> 種了哪種花、哪天種的
+  spots?: Record<string, string> // date -> 當天的花種在哪裡（places.ts 的位置編號）
   photos: Record<string, Partial<Record<Meal, string | string[]>>> // date -> 每餐的照片縮圖（data URL）
 }
 

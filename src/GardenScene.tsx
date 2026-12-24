@@ -2,9 +2,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { useStore } from './store'
 import type { AppData } from './types'
 import { atlasSrc, collection, dayFlower, flowerOf, spriteStyle, stageStyle, STAGES, stageOf, type Flower } from './garden'
+import { places, spotOf } from './places'
 import { fmtDate, todayISO } from './util'
 import { clock, lightAt, phaseName, rng } from './daylight'
-import { greenhouseAssets } from './greenhouse'
+import { greenhouseAssets, potOf, wallOf } from './greenhouse'
 import Greenhouse from './Greenhouse'
 import layout from '../public/garden/spots.json'
 import propsMeta from '../public/garden/props.json'
@@ -13,11 +14,6 @@ type Store = ReturnType<typeof useStore>
 
 // 場景座標＝插畫像素（1536 × 1024）
 const W = layout.w, H = layout.h
-type Spot = { x: number; y: number; s: number; pool?: boolean }
-const SPOTS = layout.spots as Spot[]
-/** 噴水池的水面：只種白睡蓮 */
-const POOL = (layout.pool as Spot[]).map((p) => ({ ...p, pool: true }))
-const POOL_FLOWER = 'f78'
 const px = (x: number) => `${(x / W) * 100}%`
 const py = (y: number) => `${(y / H) * 100}%`
 
@@ -56,9 +52,6 @@ const ENTRANCE = { x: 912, y: 452 }
 const DOORWAY: [number, number, number, number][] = [[765, 150, 1012, 604], [962, 295, 1056, 604]]
 const PROPS = propsMeta.props as Record<string, { x: number; y: number; w: number; h: number; ax: number }>
 
-/** 開花後會長到溫室藤蔓上的花：紫藤花 f05、玫瑰 f04、白玫瑰 f21 */
-const VINE_FLOWERS = new Set(['f05', 'f04', 'f21'])
-
 export default function GardenScene({ store }: { store: Store }) {
   const { data } = store
   const goal = data.profile!.waterGoal ?? 2000
@@ -69,21 +62,19 @@ export default function GardenScene({ store }: { store: Store }) {
   const light = lightAt(m)
   const night = light.stars > 0.3
 
-  // 開過花的日子依序種成一小叢；種滿之後顯示最近的
-  // 紫藤、玫瑰、白玫瑰開花後會爬到溫室兩側的藤蔓上，不再佔花圃的位置
-  const blooms = useMemo(() => Object.keys(data.water).filter((d) => d < today && stageOf(data.water[d], goal) === 4 && !VINE_FLOWERS.has(dayFlower(data, d) ?? '')).sort(), [data, goal, today])
-  const shown = blooms.slice(-SPOTS.length)
-  // 依序分配位置；白睡蓮種在噴水池水面（水面滿了才種到花圃）
-  let ni = 0, pi = 0
-  const spotFor = (id?: string): Spot => (id === POOL_FLOWER && pi < POOL.length ? POOL[pi++] : SPOTS[Math.min(ni++, SPOTS.length - 1)])
-  const planted = shown.map((d) => ({ date: d, f: flowerOf(dayFlower(data, d)) })).filter((p): p is { date: string; f: Flower } => !!p.f).map((p) => ({ ...p, spot: spotFor(p.f.id) }))
+  // 開過花的日子各種成一小叢；種在花房盆栽裡的在花房裡面畫，爬上藤蔓的畫在下面的藤蔓
+  const at = useMemo(() => places(data, today), [data, today])
+  const planted = useMemo(() => [...at].sort(([a], [b]) => (a < b ? -1 : 1)).flatMap(([date, place]) => {
+    const f = flowerOf(dayFlower(data, date)), spot = spotOf(place)
+    return f && spot && date !== today ? [{ date, f, spot }] : []
+  }), [at, data, today])
   // 溫室兩側的藤蔓：種過紫藤花就長出紫藤，種過玫瑰／白玫瑰就爬滿玫瑰
   const got = useMemo(() => collection(data), [data])
   const hasWisteria = got.has('f05')
-  const hasRose = got.has('f04') || got.has('f21')  // 對應 VINE_FLOWERS
+  const hasRose = got.has('f04') || got.has('f21')  // 對應 places.ts 的 VINE_FLOWERS
   const todayStage = stageOf(data.water[today] ?? 0, goal)
   const todayFlower = flowerOf(dayFlower(data, today))
-  const todaySpot = spotFor(todayFlower?.id)
+  const todaySpot = spotOf(at.get(today)), todayPot = potOf(at.get(today) ?? '')   // 今天的花在花圃，或在花房的盆栽
 
   const [poke, setPoke] = useState<{ key: string; n: number } | null>(null)
   const n = useRef(0)
@@ -144,10 +135,10 @@ export default function GardenScene({ store }: { store: Store }) {
     if (dy) page.scrollTop += dy
   }, [inside])
   // 花園的圖載好之後，趁空檔先把花房的圖載進來
-  const stars = useRef(0); stars.current = light.stars
+  const first = useRef<string[]>([]); first.current = greenhouseAssets(light.stars, todayPot && wallOf(todayPot.id))
   useEffect(() => {
     if (!bgReady) return
-    const t = setTimeout(() => greenhouseAssets(stars.current).forEach((u) => { new Image().src = u }), 1800)
+    const t = setTimeout(() => first.current.forEach((u) => { new Image().src = u }), 1800)
     return () => clearTimeout(t)
   }, [bgReady])
 
@@ -197,7 +188,7 @@ export default function GardenScene({ store }: { store: Store }) {
       })
     })
   })
-  if (todayFlower && todayStage >= 0) {
+  if (todayFlower && todaySpot) {
     const tg = todayFlower.gsizes
     const label = `今天的${todayFlower.name}・${STAGES[todayStage]}`
     if (todayStage >= 2 && tg) {
@@ -273,7 +264,7 @@ export default function GardenScene({ store }: { store: Store }) {
             )
           })}
 
-          <button className="go-in" style={{ left: px(908), top: py(612) }} onClick={enter}>進花房</button>
+          <button className="go-in" style={{ left: px(908), top: py(612) }} onClick={enter}>{todayPot ? '今天的花在花房' : '進花房'}</button>
           <span className="tint" style={{ background: light.tint, opacity: light.alpha }} />
           <span className="lamps" style={{ opacity: light.lamps }}>
             <i style={{ left: px(320), top: py(268) }} /><i style={{ left: px(942), top: py(318) }} /><i style={{ left: px(1428), top: py(372) }} />
@@ -293,7 +284,7 @@ export default function GardenScene({ store }: { store: Store }) {
           )}
         </div>
       </div>
-      {inside && <Greenhouse store={store} minutes={m} onExit={exit} />}
+      {inside && <Greenhouse store={store} at={at} minutes={m} onExit={exit} />}
       {!inside && <span className="scene-time">{phaseName(m)} {clock(m)}</span>}
       {hint && !inside && <span className="scene-hint" aria-hidden="true">‹ 左右滑動看整座花園 ›</span>}
     </div>

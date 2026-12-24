@@ -11,6 +11,7 @@
 ```
 python3 assets.py <正面.png> <左邊.png> <右邊.png> ../../public/garden   # 三面牆、接縫的白柱、盆土
 python3 night.py ../../public/garden                                      # 三面牆的夜景（讀上一步的 gh-*.webp）
+python3 seeds.py ../../public/flowers                                     # 種子看得到的大小（換了花的圖集才要重跑）
 ```
 需要 numpy、scipy、Pillow；`night.py` 另外需要 opencv。兩個程式都會印出載入前先顯示的極小預覽，貼到 `src/greenhouse.ts` 的 `lqip`、`nlqip`。
 

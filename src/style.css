@@ -464,6 +464,8 @@ main > *, .block, .tiles > *, .duo > div, .trio > div, .stat-row > div { min-wid
 @keyframes spark { 0% { transform: rotate(var(--a)) translateY(0) scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: rotate(var(--a)) translateY(-52px) scale(1); opacity: 0; } }
 .plant-title b { font-family: var(--serif); font-weight: 600; }
 .plant-words { font-size: 12.5px; color: var(--gp-muted); letter-spacing: .06em; margin-top: 2px; }
+.plant-place { font-size: 12.5px; line-height: 1.45; color: var(--gp-ink); margin-top: 4px; }
+.plant-place span { display: inline-block; }   /* 太長時在盆子名稱前換行 */
 .plant-card .plant-stage { width: 116px; height: 132px; }
 
 .bloom-card, .dex-sheet, .day-sheet { text-align: center; position: relative; padding-bottom: 6px; }
@@ -1215,7 +1217,6 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .gh-plant { position: absolute; inset: 0; pointer-events: none; }
 .gh-soil { position: absolute; display: block; background: #785236 center / cover; box-shadow: inset 0 1px 1px rgba(255, 224, 186, .28), inset 0 -2px 3px rgba(44, 24, 12, .4); }
 .gh-soil.lip { box-shadow: inset 0 1px 1px rgba(255, 224, 186, .22); }
-.gh-soil.water { background: linear-gradient(180deg, #b3d2d6, #86b5c0 60%, #6fa3b2); box-shadow: inset 0 1px 2px rgba(255, 255, 255, .6); }
 .gh-stem { position: absolute; transform: translate(-50%, -100%); transform-origin: 50% 100%; }
 .gh-stem .pimg { display: block; width: 100%; height: 100%; transform-origin: 50% 100%; animation: stemSway 4.6s ease-in-out infinite alternate; filter: saturate(.94) drop-shadow(0 2px 2px rgba(70, 45, 25, .28)); }
 .gh-stem.back .pimg { filter: saturate(.84) brightness(.94); }
@@ -1227,10 +1228,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 
 .gh-pot { position: absolute; z-index: 1200; border-radius: 10px; -webkit-tap-highlight-color: transparent; pointer-events: none; }
 .gh-pot:focus-visible { outline: 2px solid #fff; box-shadow: 0 0 0 4px rgba(126, 96, 84, .7); }
-.gh-ring { position: absolute; z-index: 1190; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1.5px rgba(150, 104, 84, .55), 0 0 14px 5px rgba(255, 240, 200, .9); animation: ghRing 1.4s ease-in-out infinite; pointer-events: none; }
-@keyframes ghRing { 50% { transform: scale(1.07); opacity: .75; } }
-.gh-mark { position: absolute; z-index: 1195; width: 17px; height: 17px; transform: translate(-50%, -100%); display: grid; place-items: center; border-radius: 50%; font: 600 13px/1 var(--sans); color: #8a6350; background: rgba(255, 252, 246, .92); box-shadow: 0 1px 4px rgba(70, 45, 25, .3); opacity: 0; animation: ghMark 2.6s ease both; pointer-events: none; }
-@keyframes ghMark { 0% { opacity: 0; transform: translate(-50%, -60%) scale(.6); } 16% { opacity: 1; transform: translate(-50%, -112%) scale(1.08); } 26%, 72% { opacity: 1; transform: translate(-50%, -100%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -100%) scale(.9); } }
+.gh-tip { position: absolute; width: 0; height: 0; z-index: 3060; pointer-events: none; }
+.scene-wrap .gh-today { z-index: 1300; opacity: 1; }
 
 /* 夜裡：燈下亮、角落暗一點 */
 .gh-dusk { position: absolute; inset: 0; z-index: 2990; pointer-events: none; mix-blend-mode: multiply; transition: opacity 3s; background: radial-gradient(ellipse 60% 78% at 50% 36%, #fff 0, #f3e6e2 50%, #c9bdd2 100%); }
@@ -1249,21 +1248,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .gh-views button { min-width: 66px; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13.5px; font-family: var(--serif); letter-spacing: .06em; color: var(--gp-ink); transition: background .2s, color .2s; }
 .gh-views button.on { background: var(--gp-ink); color: var(--gp-card); }
 .scene-hint.gh-hint { bottom: 64px; }
-/* 花房裡的提示訊息往上移，不蓋住下方的按鈕 */
-:root:has(.gh) .toast { bottom: calc(172px + var(--vb-hide, 0px) + max(env(safe-area-inset-bottom, 0px), 22px)); pointer-events: none; }
-.gh-bar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 3120; width: min(380px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 20px; background: color-mix(in srgb, var(--gp-card) 97%, transparent); box-shadow: 0 6px 20px rgba(60, 40, 25, .28); animation: ghBar .22s ease-out; }
-@keyframes ghBar { from { opacity: 0; transform: translate(-50%, 10px); } }
-.gh-bar img { width: 42px; height: 42px; border-radius: 50%; flex: none; }
-.gh-bar span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.gh-bar b { font-family: var(--serif); font-size: 15px; font-weight: 600; color: var(--gp-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gh-bar small { font-size: 11.5px; line-height: 1.35; color: var(--gp-muted); }
-.gh-bar button { flex: none; min-height: 38px; padding: 0 12px; border-radius: 12px; font-size: 13px; color: var(--gp-ink); background: var(--gp-tile); }
-.gh-note { margin: 0 0 14px; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
-.gh-note.empty { margin: 12px 0 20px; text-align: center; }
-.dex.gh-pick button { padding: 4px 0; border-radius: 14px; }
-.dex.gh-pick button.on img { box-shadow: 0 0 0 3px var(--gp-card), 0 0 0 5.5px var(--gp-ink); }
 @media (prefers-reduced-motion: reduce) {
-  .gh, .gh-stem .pimg, .gh-plant.poked .pimg, .gh-plant.fresh .gh-stem, .gh-plant.fresh .gh-soil, .gh-ring, .gh-motes i, .gh-lamps i, .gh-bar, .scene-wrap.going-in .scene-scroll, .scene-wrap.going-out .scene-scroll { animation: none; }
+  .gh, .gh-stem .pimg, .gh-plant.poked .pimg, .gh-plant.fresh .gh-stem, .gh-plant.fresh .gh-soil, .gh-motes i, .gh-lamps i, .scene-wrap.going-in .scene-scroll, .scene-wrap.going-out .scene-scroll { animation: none; }
   .gh-stem .pimg { transform: rotate(var(--r, 0deg)); }
   .gh-motes { display: none; }
 }

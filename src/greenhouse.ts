@@ -76,9 +76,10 @@ export const WALLS: Wall[] = [
 ]
 export const POTS = WALLS.flatMap((w) => w.pots)
 export const potOf = (id: string) => POTS.find((p) => p.id === id)
+export const wallOf = (id: string) => WALLS.find((w) => w.pots.some((p) => p.id === id))
 
-/** 進花房前先載好的圖：正面（依時間是白天或夜晚的圖）、接縫的柱子、土 */
-export const greenhouseAssets = (stars: number) => [
-  ...(stars < 1 ? ['garden/gh-front.webp'] : []), ...(stars > 0 ? ['garden/gh-front-night.webp'] : []),
+/** 進花房前先載好的圖：會先看到的那面牆（依時間是白天或夜晚的圖）、接縫的柱子、土 */
+export const greenhouseAssets = (stars: number, wall = WALLS[1]) => [
+  ...(stars < 1 ? [wall.img] : []), ...(stars > 0 ? [wall.night] : []),
   'garden/gh-post-l.webp', 'garden/gh-post-r.webp', 'garden/gh-soil.webp',
 ]

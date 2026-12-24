@@ -3,7 +3,7 @@ import type { AppData } from './types'
 import { addDays, todayISO } from './util'
 
 type Atlas = { w: number; h: number; r: Record<string, number[]> }
-export interface Flower { id: string; name: string; words: string; group: number; sizes: [number, number][]; gsizes?: [number, number][]; pivot?: number[]; front?: number[]; pond?: boolean; c4?: [number, number, number, number]; atlas: Atlas; gatlas: Atlas }
+export interface Flower { id: string; name: string; words: string; group: number; sizes: [number, number][]; gsizes?: [number, number][]; pivot?: number[]; seed?: number; front?: number[]; pond?: boolean; c4?: [number, number, number, number]; atlas: Atlas; gatlas: Atlas }
 export const FLOWERS = manifest.flowers as unknown as Flower[]
 export const GROUPS = manifest.groups as string[]
 export const STAGES = ['種子', '花苗', '成長 50%', '成長 75%', '成花']
