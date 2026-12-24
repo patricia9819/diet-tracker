@@ -8,6 +8,7 @@ const css = files.filter((f) => f.endsWith('.css')).map((f) => readFileSync(`${d
 const safeJs = js.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')
 
 const html = `<title>減重紀錄</title>
+<meta name="claude:search" content="減重與飲食紀錄 App：記錄每日三餐、熱量與三大營養素、喝水、體重體態和活動，並提供整體建議。喝水會讓當天抽到的花從種子長到盛開，收進花園與圖鑑。手機版介面，底部分頁切換。Diet and weight tracker with a water-powered flower garden.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
