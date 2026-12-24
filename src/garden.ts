@@ -3,7 +3,7 @@ import type { AppData } from './types'
 import { addDays, todayISO } from './util'
 
 type Atlas = { w: number; h: number; r: Record<string, number[]> }
-export interface Flower { id: string; name: string; words: string; group: number; sizes: [number, number][]; gsizes?: [number, number][]; pivot?: number[]; soil4?: number[]; c4?: [number, number, number, number]; atlas: Atlas; gatlas: Atlas }
+export interface Flower { id: string; name: string; words: string; group: number; sizes: [number, number][]; gsizes?: [number, number][]; pivot?: number[]; front?: number[]; pond?: boolean; c4?: [number, number, number, number]; atlas: Atlas; gatlas: Atlas }
 export const FLOWERS = manifest.flowers as unknown as Flower[]
 export const GROUPS = manifest.groups as string[]
 export const STAGES = ['種子', '花苗', '成長 50%', '成長 75%', '成花']
@@ -29,7 +29,7 @@ export const flowerSrc = (id: string, _p: 'p') => `flowers/${id}-p.webp`
 /** 花的圖集檔：生長階段與土層在 fXX.webp，花圃用的在 fXX-g.webp */
 export const atlasSrc = (id: string, garden = false) => `flowers/${id}${garden ? '-g' : ''}.webp`
 
-/** 從圖集取出某個部位（'0'–'4' 生長階段、'1s'–'4s' 土層、'g2'–'g4' 花圃用），當作元素的背景 */
+/** 從圖集取出某個部位（'0'–'4' 生長階段、'0s'–'4s' 土層、'g2'–'g4' 花圃用），當作元素的背景 */
 export function spriteStyle(f: Flower, part: string): { backgroundImage: string; backgroundSize: string; backgroundPosition: string; backgroundRepeat: 'no-repeat' } | undefined {
   const g = part.startsWith('g')
   const a = g ? f.gatlas : f.atlas
@@ -44,19 +44,39 @@ export function spriteStyle(f: Flower, part: string): { backgroundImage: string;
   }
 }
 
-/** 成花只取圖案實際範圍（去掉四周透明處），讓不同比例的花在小格子裡一樣大 */
-export function bloomCropStyle(f: Flower): (ReturnType<typeof spriteStyle> & { ratio: number }) | undefined {
-  const r = f.atlas.r['4']
-  if (!r || !f.c4) return undefined
-  const a = f.atlas
-  const x = r[0] + f.c4[0], y = r[1] + f.c4[1], w = f.c4[2], h = f.c4[3]
+type LayerStyle = { backgroundImage: string; backgroundSize: string; backgroundPosition: string; backgroundRepeat: 'no-repeat' }
+/** 把植物層和土層（睡蓮是水缸）疊成同一個背景，給月曆這種不需要搖曳的小圖用 */
+export function stageStyle(f: Flower, stage: number): LayerStyle | undefined {
+  const plant = spriteStyle(f, String(stage)), soil = spriteStyle(f, `${stage}s`)
+  return stack(f, stage, plant, soil)
+}
+function stack(f: Flower, stage: number, plant?: LayerStyle, soil?: LayerStyle): LayerStyle | undefined {
+  if (!plant || !soil) return plant
+  const l = f.front?.includes(stage) ? [soil, plant] : [plant, soil] // 背景清單的第一張在最上面
   return {
-    backgroundImage: `url(${atlasSrc(f.id, false)})`,
-    backgroundSize: `${(a.w / w) * 100}% ${(a.h / h) * 100}%`,
-    backgroundPosition: `${a.w === w ? 0 : (x / (a.w - w)) * 100}% ${a.h === h ? 0 : (y / (a.h - h)) * 100}%`,
+    backgroundImage: l.map((x) => x.backgroundImage).join(', '),
+    backgroundSize: l.map((x) => x.backgroundSize).join(', '),
+    backgroundPosition: l.map((x) => x.backgroundPosition).join(', '),
     backgroundRepeat: 'no-repeat',
-    ratio: w / h,
   }
+}
+
+/** 成花只取圖案實際範圍（去掉四周透明處），讓不同比例的花在小格子裡一樣大；睡蓮連水缸一起取 */
+export function bloomCropStyle(f: Flower): (LayerStyle & { ratio: number }) | undefined {
+  if (!f.c4 || !f.atlas.r['4']) return undefined
+  const a = f.atlas, [cx, cy, w, h] = f.c4
+  const crop = (part: string): LayerStyle | undefined => {
+    const r = a.r[part]
+    if (!r) return undefined
+    const x = r[0] + cx, y = r[1] + cy
+    return {
+      backgroundImage: `url(${atlasSrc(f.id, false)})`,
+      backgroundSize: `${(a.w / w) * 100}% ${(a.h / h) * 100}%`,
+      backgroundPosition: `${a.w === w ? 0 : (x / (a.w - w)) * 100}% ${a.h === h ? 0 : (y / (a.h - h)) * 100}%`,
+      backgroundRepeat: 'no-repeat',
+    }
+  }
+  return { ...stack(f, 4, crop('4'), f.pond ? crop('4s') : undefined)!, ratio: w / h }
 }
 
 /** 喝水比例 → 生長階段：0 種子、1 花苗、2 成長 50%、3 成長 75%、4 成花；沒喝水是 -1（空土） */

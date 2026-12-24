@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { useStore } from './store'
 import { addDays, fmtDate, parseISO, sortedWeights, sumLogs, targets, toISO, todayISO } from './util'
 import { dayActivity } from './activity'
-import { collection, dayFlower, dayTasks, DEX_ORDER, FLOWERS, flowerOf, flowerSrc, GROUPS, spriteStyle, bloomCropStyle, STAGES, stageOf, type Flower } from './garden'
+import { collection, dayFlower, dayTasks, DEX_ORDER, FLOWERS, flowerOf, flowerSrc, GROUPS, spriteStyle, stageStyle, bloomCropStyle, STAGES, stageOf, type Flower } from './garden'
 import WaterPlant, { FlowerSprite } from './WaterPlant'
 import { streak } from './habits'
 import { getSample } from './ai'
@@ -152,7 +152,7 @@ function Calendar({ store, month, setMonth, onPick }: { store: Store; month: str
               {f && st >= 0 && (() => {
                 const crop = st === 4 ? bloomCropStyle(f) : undefined
                 if (crop) { const { ratio, ...bg } = crop; return <span className="cal-spr fit" style={{ ...bg, aspectRatio: String(ratio), ['--r' as string]: ratio }} /> }
-                return <span className={'cal-spr s' + st} style={{ ...spriteStyle(f, String(st)), aspectRatio: `${f.sizes[st][0]} / ${f.sizes[st][1]}`, ['--r' as string]: f.sizes[st][0] / f.sizes[st][1] }} />
+                return <span className={'cal-spr s' + st} style={{ ...stageStyle(f, st), aspectRatio: `${f.sizes[st][0]} / ${f.sizes[st][1]}`, ['--r' as string]: f.sizes[st][0] / f.sizes[st][1] }} />
               })()}
               {stamped && <span className="mini-stamp" aria-hidden="true" />}
             </button>

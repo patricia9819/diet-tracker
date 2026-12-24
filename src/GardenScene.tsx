@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { useStore } from './store'
 import type { AppData } from './types'
-import { atlasSrc, collection, dayFlower, flowerOf, spriteStyle, STAGES, stageOf, type Flower } from './garden'
+import { atlasSrc, collection, dayFlower, flowerOf, spriteStyle, stageStyle, STAGES, stageOf, type Flower } from './garden'
 import { fmtDate, todayISO } from './util'
 import layout from '../public/garden/spots.json'
 import propsMeta from '../public/garden/props.json'
@@ -247,7 +247,7 @@ export default function GardenScene({ store }: { store: Store }) {
               <button key={it.key} className={'plant' + (active ? ' poked' : '') + (it.today ? ' is-today' : '') + (it.back ? ' back' : '')}
                 style={{ left: px(it.x), top: py(it.y), width: px(it.w), height: py(it.h), animationDelay: `${it.delay}ms`, zIndex: Math.round(it.y) }}
                 onClick={() => tap(it.group)} aria-label={it.label}>
-                <span key={active ? poke!.n : 0} className="pimg" style={{ ...spriteStyle(it.f, it.part), ['--r' as string]: `${it.rot}deg`, ...(it.flip ? { scale: '-1 1' } : {}) }} />
+                <span key={active ? poke!.n : 0} className="pimg" style={{ ...(it.f.pond && !it.part.startsWith('g') ? stageStyle(it.f, Number(it.part)) : spriteStyle(it.f, it.part)), ['--r' as string]: `${it.rot}deg`, ...(it.flip ? { scale: '-1 1' } : {}) }} />
                 <span className="hit" aria-hidden="true" />
                 {active && it.lead && <span className="bubble" key={'b' + poke!.n}>{it.label}</span>}
                 {it.today && <span className="today-tag">今天</span>}

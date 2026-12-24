@@ -745,6 +745,9 @@ body:has(.garden-app) { background: var(--gp-bg); }
 /* 只有植物搖曳（支點在莖插進土的位置），土不動 */
 .pot-flower .sprite-plant.sway, .day-flower .sprite-plant.sway { animation: flowerSway 3.6s ease-in-out infinite; }
 .pot-flower.droop .sprite-plant.sway { transform: none; animation: flowerSway 5.5s ease-in-out infinite; }
+/* 種子：以底部為支點左右輕晃，幅度大一點才看得出來 */
+@keyframes seedRock { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+.pot-flower .sprite-plant.sway.seed, .day-flower .sprite-plant.sway.seed { animation: seedRock 3.2s ease-in-out infinite; }
 .pot-flower .sprite { margin: 0 auto; }
 
 /* 自然花圃：每株各自搖曳（帶自己的角度），後排花苞小一點、淡一點，花叢底下有柔和陰影 */

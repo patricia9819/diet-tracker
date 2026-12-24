@@ -30,20 +30,22 @@ function message(water: number, goal: number, isToday: boolean, name?: string) {
 }
 
 /** 一株紙雕花：依原圖比例縮放，種子稍微放大方便看見。
- *  花苗以後拆成兩層：土（不動）＋植物（以莖插進土裡的位置為支點搖曳） */
+ *  每個階段都拆成兩層：土（`Ns`，不動）＋植物（以莖插進土裡的位置為支點隨風搖曳，種子則原地輕輕晃）。
+ *  f.front 裡的階段，土堆畫在莖的前面，看起來是從土裡長出來 */
 export function FlowerSprite({ f, stage, scale = 1, className = '', soil = true }: { f: Flower; stage: number; scale?: number; className?: string; soil?: boolean }) {
   const [w, h] = f.sizes[stage]
   const k = scale * (stage === 0 ? 1.4 : 1)
   const W = Math.round(w * k), H = Math.round(h * k)
   const pivot = f.pivot?.[stage] ?? 0
   const alt = `${f.name}・${STAGES[stage]}`
+  const ground = soil && f.atlas.r[`${stage}s`] ? <span className="sprite-soil" style={spriteStyle(f, `${stage}s`)} /> : null
+  const front = f.front?.includes(stage)
   return (
     <span className={'sprite ' + className} style={{ width: W, height: H }} role="img" aria-label={alt}>
-      {soil && pivot > 0 && stage < 4 && <span className="sprite-soil" style={spriteStyle(f, `${stage}s`)} />}
-      <span className={stage > 0 ? 'sprite-plant sway' : 'sprite-plant'}
+      {!front && ground}
+      <span className={'sprite-plant sway' + (stage === 0 ? ' seed' : '')}
         style={{ ...spriteStyle(f, String(stage)), transformOrigin: `50% ${Math.round((1 - pivot) * 1000) / 10}%` }} />
-      {/* 成花：土堆蓋在莖的底部前面，看起來是從土裡長出來 */}
-      {soil && pivot > 0 && stage === 4 && f.soil4 && <span className="sprite-soil" style={{ ...spriteStyle(f, f.atlas.r['4s'] ? '4s' : '3s'), left: `${f.soil4[0]}%`, top: `${f.soil4[1]}%`, width: `${f.soil4[2]}%`, height: `${f.soil4[3]}%` }} />}
+      {front && ground}
     </span>
   )
 }
