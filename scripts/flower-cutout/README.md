@@ -7,6 +7,9 @@
 | f00–f64 | `masks.py`（兩個去背模型）→ `recut.py`（合成遮罩、補破洞、去白邊）→ `splita.py mounds`、`splita.py <ids>`（接上完整土堆） |
 | f65–f84 | 沒有原圖，從既有圖清理：`splitb.py`（花苗以後）→ `splits.py`（種子、睡蓮水缸） |
 | f85–f104 | `eufix.py`、`splitc.py`（原圖是黑底） |
+| f09 波斯菊 | `cosmos.py save`（在 `recut.py` 之後、`splita.py` 之前）：花頭用原圖（`heads.py`），莖和羽狀葉用 `paper.py` 重畫；原圖左邊那朵沒有完整的莖，莖葉間有一片卡其色紙影 |
+
+拆層之後跑 `mk_touch.py`、`touch.py`：逐張細修 66 張（卡其色紙影與褪色的葉子改成綠色、補斷掉的細莖、清掉小黑點），座標是 `new/<編號>.png` 的像素，用 `tz.py` 看尺標。
 
 最後 `assemble.py` 產生各層與 manifest.json，再用 `../pack-flowers.py` 打包成圖集。
 
