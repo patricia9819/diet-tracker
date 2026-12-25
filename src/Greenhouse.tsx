@@ -2,7 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { useStore } from './store'
 import { dayFlower, flowerOf, spriteStyle, STAGES, stageOf, type Flower } from './garden'
 import { clock, lightAt, phaseName, rng } from './daylight'
-import { GH, GW, potOf, wallOf, WALLS, type Pot, type WallId } from './greenhouse'
+import { fxOf, GH, GW, potOf, wallOf, WALLS, type Pot, type WallId } from './greenhouse'
+import { basketOf, Fixtures, Hanging, nudge, pieceAt, pieceOf } from './Fixtures'
+import Flyers, { type FlyersRef, type Perch } from './Flyers'
 import { fmtDate, todayISO } from './util'
 import { Icon } from './icons'
 
@@ -120,6 +122,12 @@ export default function Greenhouse({ store, at, minutes: m, onExit }: { store: S
 
   const scroller = useRef<HTMLDivElement>(null)
   const strip = useRef<HTMLDivElement>(null)
+  const flyers = useRef<FlyersRef>(null)
+  // 蝴蝶歇腳的地方：牆上的花、椅背，還有種下去已經開花的盆子
+  const perches = useMemo(() => [...PERCHES, ...[...planted].filter(([, g]) => g.stage > 2).map(([id, g]): Perch => {
+    const pot = potOf(id)!, i = WALLS.indexOf(wallOf(id)!), top = arrange(pot, g).filter((s) => !s.back).reduce((a, b) => (b.y - b.h < a.y - a.h ? b : a))
+    return { id, x: i * GW + top.x + top.h * Math.sin((top.rot * Math.PI) / 180), y: top.y - top.h * 0.9 }
+  })], [planted])
   // 今天的花在花房裡的話，一進來就走到那一盆前面，不然先看正面
   const [entry] = useState(() => ({ wall: home ? wallOf(home.id)!.id : 'front' as WallId, x: home?.x, stage: home ? planted.get(home.id)!.stage : -1 }))
   const [view, setView] = useState<WallId>(entry.wall)
@@ -128,6 +136,7 @@ export default function Greenhouse({ store, at, minutes: m, onExit }: { store: S
   const [flash, setFlash] = useState<{ k: 'lamp' | 'post'; n: number } | null>(null)
   const [ready, setReady] = useState<Record<string, boolean>>({})
   const [rest, setRest] = useState(false)     // 眼前這面牆載好，再載另外兩面
+  const [seen, setSeen] = useState(() => WALLS.map((w) => (w.id === entry.wall ? '1' : '0')).join(''))   // 畫面上看得到哪幾面牆（看不到的不畫螢火蟲）
   const count = useRef(0)
 
   const show = useCallback((id: WallId, x = GW / 2, smooth = true) => {
@@ -137,11 +146,21 @@ export default function Greenhouse({ store, at, minutes: m, onExit }: { store: S
   }, [])
   useLayoutEffect(() => { show(entry.wall, entry.x, false) }, [show, entry])
   useEffect(() => { const t = setTimeout(() => setRest(true), 1500); return () => clearTimeout(t) }, [])
-  // 人在花房裡時喝了第一杯：帶到剛種下的那一盆
-  const seen = useRef(home?.id)
+  // 牆上會動的零件是另一張圖：等它也載好，牆才一起出現，不會先看到少了紫藤和燈的牆
   useEffect(() => {
-    if (!home || home.id === seen.current) return
-    seen.current = home.id
+    let off = false
+    for (const w of WALLS) if (w.id === entry.wall || rest) {
+      const im = new Image(), done = () => { if (!off) setReady((r) => (r[fxOf(w.id)] ? r : { ...r, [fxOf(w.id)]: true })) }
+      im.src = fxOf(w.id)
+      if (im.decode) im.decode().then(done, done); else im.onload = im.onerror = done
+    }
+    return () => { off = true }
+  }, [entry, rest])
+  // 人在花房裡時喝了第一杯：帶到剛種下的那一盆
+  const homeWas = useRef(home?.id)
+  useEffect(() => {
+    if (!home || home.id === homeWas.current) return
+    homeWas.current = home.id
     show(wallOf(home.id)!.id, home.x)
   }, [home, show])
 
@@ -150,8 +169,9 @@ export default function Greenhouse({ store, at, minutes: m, onExit }: { store: S
   const onScroll = () => {
     const el = scroller.current, st = strip.current
     if (!el || !st) return
-    const i = Math.floor((el.scrollLeft + el.clientWidth / 2) / (st.offsetWidth / WALLS.length))
+    const w = st.offsetWidth / WALLS.length, i = Math.floor((el.scrollLeft + el.clientWidth / 2) / w)
     setView(WALLS[Math.max(0, Math.min(WALLS.length - 1, i))].id)
+    setSeen(WALLS.map((_, i) => (el.scrollLeft < (i + 1) * w + 60 && el.scrollLeft + el.clientWidth > i * w - 60 ? '1' : '0')).join(''))
     if (moved.current && hint) setHint(false)
   }
 
@@ -160,10 +180,10 @@ export default function Greenhouse({ store, at, minutes: m, onExit }: { store: S
     const box = strip.current!.getBoundingClientRect()
     return { X: ((e.clientX - box.left) / box.width) * GW * WALLS.length, y: ((e.clientY - box.top) / box.height) * GH }
   }
-  /** 離點到的位置最近的盆子（盆子很小，手指點不準也選得到） */
-  const nearest = (X: number, y: number): Pot | null => {
+  /** 離點到的位置最近的盆子（盆子很小，手指點不準也選得到）；d 是差多遠 */
+  const nearest = (X: number, y: number): { pot: Pot; d: number } | null => {
     const wi = Math.max(0, Math.min(WALLS.length - 1, Math.floor(X / GW))), x = X - wi * GW
-    let best: Pot | null = null, score = Infinity
+    let best: { pot: Pot; d: number } | null = null, score = Infinity
     for (const p of WALLS[wi].pots) {
       const has = planted.has(p.id), cx = p.x + (p.at ?? 0)
       const half = has && y < p.y ? Math.max(p.rx, p.w * 0.4) : p.rx + 4
@@ -172,20 +192,28 @@ export default function Greenhouse({ store, at, minutes: m, onExit }: { store: S
       const d = Math.hypot(dx, dy)
       if (d > 28) continue
       const s = d * 10 + Math.hypot((x - cx) / (p.rx + 10), (y - p.y) / (p.b + (has ? p.h * 0.5 : 20)))
-      if (s < score) { score = s; best = p }
+      if (s < score) { score = s; best = { pot: p, d } }
     }
     return best
   }
   const onTap = (e: React.MouseEvent) => {
     const id = e.detail === 0 ? (e.target as Element).closest<HTMLElement>('[data-pot]')?.dataset.pot : undefined   // 鍵盤或朗讀軟體
-    const { X, y } = spotAt(e), p = id ? potOf(id) : nearest(X, y)
-    if (p) {
-      setHint(false); setPoke({ id: p.id, n: ++count.current })
-      if (planted.has(p.id)) try { navigator.vibrate?.(12) } catch { /* 不支援震動也沒關係 */ }
-      return
+    const { X, y } = spotAt(e), near = id ? { pot: potOf(id)!, d: 0 } : nearest(X, y), fx = id ? null : pieceAt(X, y)
+    if (!id) flyers.current?.startle(X, y)
+    // 盆子和會晃的東西都在附近：點在種了花的盆子上就是盆子，不然看哪個近
+    const hit = fx && !(near && (near.d < fx.d || (near.d === 0 && planted.has(near.pot.id)))) ? fx.p : null
+    const pot = hit ? (hit.kind === 'basket' ? potOf(hit.id) : undefined) : near?.pot
+    // 從左邊碰它就往右晃，從右邊碰就往左
+    const sway = (p: NonNullable<typeof hit>) => nudge(strip.current!, p, !id && X % GW > p.box[0] + p.box[2] / 2 ? -1 : 1)
+    if (pot) {
+      const p = basketOf(pot.id)
+      if (p) sway(p)
+      setHint(false); setPoke({ id: pot.id, n: ++count.current })
+      if (planted.has(pot.id)) try { navigator.vibrate?.(12) } catch { /* 不支援震動也沒關係 */ }
+    } else if (hit) {
+      sway(hit); setHint(false)
+      if (hit.kind === 'lamp' || hit.kind === 'post') setFlash({ k: hit.kind, n: ++count.current })
     }
-    const l = LAMPS.find((l) => Math.abs(X - WALLS.findIndex((w) => w.id === l.wall) * GW - l.x) < 62 && Math.abs(y - l.y) < 70)
-    if (l) setFlash({ k: l.k, n: ++count.current })
   }
   const tipped = poke ? potOf(poke.id) : undefined, tippedG = poke ? planted.get(poke.id) : undefined
 
@@ -193,18 +221,26 @@ export default function Greenhouse({ store, at, minutes: m, onExit }: { store: S
     <div className="gh">
       <div className="scene-scroll gh-scroll" ref={scroller} onScroll={onScroll}>
         <div className={'gh-strip' + (light.stars > 0.3 ? ' night' : '')} ref={strip} onClick={onTap}>
-          {WALLS.map((w) => (
+          {WALLS.map((w) => {
+            const shown = !!ready[fxOf(w.id)] && !!ready[light.stars < 1 ? w.img : w.night]
+            return (
             <div key={w.id} className="gh-wall" role="group" aria-label={`花房${w.label}，${w.pots.length} 個盆子，種了 ${w.pots.filter((p) => planted.has(p.id)).length} 盆`} style={{ backgroundImage: `url(${light.stars > 0.5 ? w.nlqip : w.lqip})` }}>
               {/* 白天的圖在下、夜晚的圖在上，黃昏和清晨慢慢換過去 */}
               {(w.id === entry.wall || rest) && [w.img, w.night].map((src, i) => (i ? light.stars > 0 : light.stars < 1) && (
-                <img key={src} className="gh-bg" src={src} alt="" draggable={false} fetchPriority={w.id === entry.wall ? 'high' : 'auto'} style={{ opacity: !ready[src] ? 0 : i ? light.stars : 1 }}
+                <img key={src} className="gh-bg" src={src} alt="" draggable={false} fetchPriority={w.id === entry.wall ? 'high' : 'auto'} style={{ opacity: !ready[src] || !ready[fxOf(w.id)] ? 0 : i ? light.stars : 1 }}
                   ref={(el) => { if (el?.complete && el.naturalWidth && !ready[src]) setReady((r) => ({ ...r, [src]: true })) }}
                   onLoad={() => { setReady((r) => ({ ...r, [src]: true })); if (w.id === entry.wall) setRest(true) }} />
               ))}
+              {(w.id === entry.wall || rest) && <Fixtures wall={w.id} show={shown} />}
               {w.pots.map((p) => {
                 const g = planted.get(p.id)
-                return g && <PotPlant key={p.id + g.f.id + g.stage} pot={p} g={g} poke={poke?.id === p.id ? poke.n : 0} fresh={g.today && g.stage !== entry.stage} />
+                const hung = basketOf(p.id)   // 掛著的籃子點了是整籃一起盪，花不用另外彈一下
+                const plant = g && <PotPlant key={p.id + g.f.id + g.stage} pot={p} g={g} poke={poke?.id === p.id && !hung ? poke.n : 0} fresh={g.today && g.stage !== entry.stage} />
+                return hung ? <Hanging key={p.id} pot={p} show={shown}>{plant}</Hanging> : plant
               })}
+              {STEAM.filter((c) => c.wall === w.id).map((c) => (
+                <span key={c.x} className="gh-steam" style={{ left: px(c.x), top: py(c.y), zIndex: 10 + c.y }} aria-hidden="true">{[0, 1, 2].map((i) => <i key={i} style={{ backgroundImage: 'url(garden/gh-steam.webp)' }} />)}</span>
+              ))}
               {w.pots.map((p) => {
                 const g = planted.get(p.id)
                 return g && <button key={p.id} data-pot={p.id} className="gh-pot" aria-label={`${p.name}：${g.label}`}
@@ -217,12 +253,14 @@ export default function Greenhouse({ store, at, minutes: m, onExit }: { store: S
               )}
               <span className="gh-dusk" style={{ opacity: light.lamps }} />
             </div>
-          ))}
+            )
+          })}
           <img className="gh-post" src="garden/gh-post-l.webp" alt="" draggable={false} style={{ left: `${100 / 3}%` }} />
           <img className="gh-post" src="garden/gh-post-r.webp" alt="" draggable={false} style={{ left: `${200 / 3}%` }} />
           <span className="tint" style={{ background: light.tint, opacity: light.alpha * (1 - 0.55 * light.stars) }} />
-          <span className="gh-lamps" style={{ opacity: 0.16 + light.lamps * 0.84 }}>{LAMPS.map((l) => <i key={l.k} className={l.k} style={{ left: lampX(l), top: py(l.y) }} />)}</span>
-          {LAMPS.map((l) => (flash?.k === l.k ? <span key={l.k + flash.n} className="lamp-flash" style={{ left: lampX(l), top: py(l.y) }} aria-hidden="true" /> : null))}
+          <span className="gh-lamps" style={{ opacity: 0.16 + light.lamps * 0.84 }}>{LAMPS.map((l) => <i key={l.k} data-glow={l.k} style={glow(l, l.size)} />)}</span>
+          {LAMPS.map((l) => <span key={l.k} className="gh-flash" data-glow={l.k} style={glow(l, 230)} aria-hidden="true">{flash?.k === l.k && <i key={flash.n} className="lamp-flash" />}</span>)}
+          <Flyers ref={flyers} scroller={scroller} perches={perches} near={[...seen].map((c) => c === '1')} stars={light.stars} />
           {light.stars < 0.3 && <span className="gh-motes" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ left: `${4 + i * 8.1}%`, top: `${44 + ((i * 37) % 46)}%`, animationDelay: `${-i * 1.7}s` }} />)}</span>}
         </div>
       </div>
@@ -237,9 +275,21 @@ export default function Greenhouse({ store, at, minutes: m, onExit }: { store: S
   )
 }
 
-/** 花房裡會亮的燈：正面的吊燈、左邊窗外的路燈（座標＝那面牆的圖片像素） */
-const LAMPS: { k: 'lamp' | 'post'; wall: WallId; x: number; y: number }[] = [
-  { k: 'lamp', wall: 'front', x: 766, y: 282 },
-  { k: 'post', wall: 'left', x: 435, y: 402 },
+/** 花房裡會亮的燈：正面的吊燈、左邊窗外的路燈（座標＝那面牆的圖片像素，size 是光暈多大） */
+const LAMPS: { k: 'lamp' | 'post'; wall: WallId; x: number; y: number; size: number }[] = [
+  { k: 'lamp', wall: 'front', x: 766, y: 282, size: 438 },
+  { k: 'post', wall: 'left', x: 435, y: 402, size: 276 },
 ]
-const lampX = (l: (typeof LAMPS)[number]) => `${((WALLS.findIndex((w) => w.id === l.wall) * GW + l.x) / (GW * WALLS.length)) * 100}%`
+/** 燈的光：中心在燈泡上，轉軸在燈掛著的地方，燈晃的時候光跟著晃 */
+const glow = (l: (typeof LAMPS)[number], size: number) => {
+  const [ax, ay] = pieceOf(l.k)!.pivot!, long = GW * WALLS.length, half = `${(-size / long) * 50}%`
+  return { left: `${((WALLS.findIndex((w) => w.id === l.wall) * GW + l.x) / long) * 100}%`, top: py(l.y), width: `${(size / long) * 100}%`, marginLeft: half, marginTop: half, transformOrigin: `${50 + ((ax - l.x) / size) * 100}% ${50 + ((ay - l.y) / size) * 100}%` }
+}
+/** 冒著熱氣的杯子（杯口的位置） */
+const STEAM: { wall: WallId; x: number; y: number }[] = [{ wall: 'left', x: 540, y: 598 }, { wall: 'front', x: 552, y: 632 }]
+/** 蝴蝶會停的地方：紫藤、玫瑰、角落的花、椅背、長椅的雕花 */
+const PERCHES: Perch[] = ([
+  ['left', [[766, 232], [952, 280], [1030, 190], [1186, 142], [1284, 128], [1294, 402], [627, 286], [921, 450]]],
+  ['front', [[108, 142], [172, 176], [58, 256], [316, 206], [1330, 150], [1366, 262], [1425, 352], [1500, 430], [1041, 560]]],
+  ['right', [[386, 118], [276, 190], [177, 300], [185, 434]]],
+] as [WallId, [number, number][]][]).flatMap(([w, ps]) => ps.map(([x, y], i) => ({ id: w + i, x: WALLS.findIndex((o) => o.id === w) * GW + x, y })))

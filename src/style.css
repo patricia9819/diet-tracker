@@ -876,7 +876,7 @@ body:has(.garden-app) { background: var(--gp-bg); }
 .moon-img.jig0 { animation: moonFloat 6s ease-in-out infinite, orbJig0 .7s ease-out; }
 .sun-img.jig1 { animation: sunSpin 60s linear infinite, orbJig1 .7s ease-out; }
 .moon-img.jig1 { animation: moonFloat 6s ease-in-out infinite, orbJig1 .7s ease-out; }
-@media (prefers-reduced-motion: reduce) { .prop, .lamp-flash { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .prop { animation: none !important; } .lamp-flash { animation: lampFade .9s ease-out both !important; } }
 
 /* 體態頁：前後紀錄切換 */
 .rec-swipe { touch-action: pan-y; }
@@ -1209,10 +1209,17 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 
 .gh { position: relative; animation: ghIn .55s ease-out; }
 @keyframes ghIn { from { opacity: 0; transform: scale(1.07); } }
-.gh-strip { position: relative; display: flex; width: max-content; height: clamp(400px, min(150vw, 100vh - 96px), 700px); height: clamp(400px, min(150vw, 100dvh - 96px), 700px); isolation: isolate; user-select: none; -webkit-user-select: none; background: #e9d6c4; }
+.gh-strip { position: relative; display: flex; width: max-content; --gh: clamp(400px, min(150vw, 100vh - 96px), 700px); --u: calc(var(--gh) / 1024); height: var(--gh); isolation: isolate; user-select: none; -webkit-user-select: none; background: #e9d6c4; }
+@supports (height: 1dvh) { .gh-strip { --gh: clamp(400px, min(150vw, 100dvh - 96px), 700px); } }
 .gh-wall { position: relative; flex: none; height: 100%; aspect-ratio: 1536 / 1024; background-size: 100% 100%; }
 .gh-bg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; transition: opacity .35s ease-out; pointer-events: none; }
 .gh-post { position: absolute; top: 0; height: 100%; width: calc(100% * 184 / 4608); max-width: none; transform: translateX(-50%); z-index: 2; pointer-events: none; }
+
+/* 會晃的零件（紫藤、燈、澆水壺、掛籃）：平常就在牆上原來的位置，點到才晃（sway.ts） */
+.gh-fxs { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity .35s ease-out; }
+.gh-fx { position: absolute; display: block; background-repeat: no-repeat; }
+.gh-hang { position: absolute; overflow: hidden; pointer-events: none; transition: opacity .35s ease-out; }
+.gh-hang > span { position: absolute; }
 
 .gh-plant { position: absolute; inset: 0; pointer-events: none; }
 .gh-soil { position: absolute; display: block; background: #785236 center / cover; box-shadow: inset 0 1px 1px rgba(255, 224, 186, .28), inset 0 -2px 3px rgba(44, 24, 12, .4); }
@@ -1220,6 +1227,7 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .gh-stem { position: absolute; transform: translate(-50%, -100%); transform-origin: 50% 100%; }
 .gh-stem .pimg { display: block; width: 100%; height: 100%; transform-origin: 50% 100%; animation: stemSway 4.6s ease-in-out infinite alternate; filter: saturate(.94) drop-shadow(0 2px 2px rgba(70, 45, 25, .28)); }
 .gh-stem.back .pimg { filter: saturate(.84) brightness(.94); }
+.gh-hang.swing .pimg { animation-play-state: paused; }
 .gh-plant.poked .pimg { animation: stemPoke 1.5s ease-out, stemSway 4.6s ease-in-out infinite alternate; }
 .gh-plant.fresh .gh-stem { animation: ghGrow .95s cubic-bezier(.3, 1.45, .5, 1) both; }
 .gh-plant.fresh .gh-soil { animation: ghSoil .35s ease-out both; }
@@ -1234,9 +1242,31 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 /* 夜裡：燈下亮、角落暗一點 */
 .gh-dusk { position: absolute; inset: 0; z-index: 2990; pointer-events: none; mix-blend-mode: multiply; transition: opacity 3s; background: radial-gradient(ellipse 60% 78% at 50% 36%, #fff 0, #f3e6e2 50%, #c9bdd2 100%); }
 .gh-lamps { position: absolute; inset: 0; z-index: 3001; pointer-events: none; mix-blend-mode: screen; }
-.gh-lamps i { position: absolute; width: 9.5%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(255, 228, 165, .95) 0 5%, rgba(255, 202, 128, .5) 22%, rgba(255, 186, 106, 0) 64%); animation: lampFlicker 4s ease-in-out infinite; }
-.gh-lamps i.post { width: 6%; animation-delay: -1.7s; }
-.gh-strip .lamp-flash { width: 5%; }
+.gh-lamps i { position: absolute; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255, 228, 165, .95) 0 5%, rgba(255, 202, 128, .5) 22%, rgba(255, 186, 106, 0) 64%); animation: lampFlicker 4s ease-in-out infinite; }
+.gh-lamps i + i { animation-delay: -1.7s; }
+.gh-flash { position: absolute; aspect-ratio: 1; z-index: 3002; pointer-events: none; mix-blend-mode: screen; }
+.gh-flash .lamp-flash { inset: 0; width: auto; transform: none; mix-blend-mode: normal; }
+
+/* 杯子的熱氣：三縷輪流往上飄，淡淡的（--u 是牆面圖上的一格有多大；用 % 的話每一格畫面都要重算） */
+.gh-steam { position: absolute; width: 3.4%; aspect-ratio: 48 / 104; transform: translate(-50%, -100%); pointer-events: none; }
+.gh-steam i { position: absolute; left: 12%; bottom: 0; width: 76%; height: 100%; background: center / 100% 100% no-repeat; opacity: 0; transform-origin: 50% 100%; animation: ghSteam 7.8s linear infinite; --d: 3.6; }
+.gh-steam i:nth-child(2) { left: -6%; animation-delay: -2.6s; --d: -4.8; }
+.gh-steam i:nth-child(3) { left: 26%; animation-delay: -5.2s; --d: 6.4; }
+@keyframes ghSteam { 0% { opacity: 0; transform: translate(0, calc(var(--u) * 4.5)) scale(.7, .3); } 22% { opacity: .92; } 58% { opacity: .66; } 100% { opacity: 0; transform: translate(calc(var(--u) * var(--d)), calc(var(--u) * -34)) scale(1.2, 1.08); } }
+
+/* 蝴蝶：右邊的翅膀和身體在同一張圖裡，左邊用鏡射；--k 是第幾種顏色（怎麼飛、怎麼拍翅膀在 Flyers.tsx） */
+.gh-butterflies { position: absolute; inset: 0; z-index: 2400; pointer-events: none; }
+.gh-bf { position: absolute; left: 0; top: 0; aspect-ratio: 220 / 130; }
+.gh-bf i { position: absolute; top: 0; height: 100%; background-repeat: no-repeat; }
+.gh-bf .wing { left: 48.2%; width: 50%; background-size: 423.08% 100%; background-position: calc(var(--k) * 30.952%) 0; transform-origin: 3.6% 50%; }
+.gh-bf .wing.l { transform: scaleX(-1); }
+.gh-bf .body { left: 44.2%; width: 11.54%; background-size: 1833.3% 100%; background-position: 100% 0; }
+
+/* 螢火蟲：白天淡淡的，晚上才亮（怎麼飄、怎麼閃在 Flyers.tsx） */
+.gh-flies { position: absolute; inset: 0; z-index: 3003; pointer-events: none; opacity: .45; transition: opacity 3s; }
+.gh-flies.lit { opacity: 1; }
+.gh-flies i { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; opacity: .8; background: radial-gradient(circle, #fffff2 0 7%, rgba(246, 255, 172, .95) 12%, rgba(224, 250, 124, .42) 27%, rgba(206, 243, 98, .13) 46%, rgba(200, 240, 90, 0) 68%); }
+
 .gh-motes { position: absolute; inset: 0; z-index: 2500; pointer-events: none; }
 .gh-motes i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 248, 224, .95); box-shadow: 0 0 6px 1px rgba(255, 236, 180, .8); opacity: 0; animation: ghMote 11s linear infinite; }
 @keyframes ghMote { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: .75; } 60% { opacity: .5; transform: translate(26px, -46px); } 100% { opacity: 0; transform: translate(8px, -96px); } }
@@ -1252,4 +1282,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   .gh, .gh-stem .pimg, .gh-plant.poked .pimg, .gh-plant.fresh .gh-stem, .gh-plant.fresh .gh-soil, .gh-motes i, .gh-lamps i, .scene-wrap.going-in .scene-scroll, .scene-wrap.going-out .scene-scroll { animation: none; }
   .gh-stem .pimg { transform: rotate(var(--r, 0deg)); }
   .gh-motes { display: none; }
+  .gh-steam i { animation: none; }
+  .gh-steam i:first-child { opacity: .7; }
+  .gh-strip .lamp-flash { animation: lampFade .9s ease-out both !important; }
 }
+@keyframes lampFade { from { opacity: .7; } to { opacity: 0; } }

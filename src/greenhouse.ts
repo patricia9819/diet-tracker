@@ -21,7 +21,7 @@ export interface Wall { id: WallId; label: string; img: string; lqip: string; ni
 /** 由左到右排成一整條：左邊那面牆的右端接正面，正面的右端接右邊那面牆 */
 export const WALLS: Wall[] = [
   { id: 'left', label: '左邊', img: 'garden/gh-left.webp', lqip: 'data:image/webp;base64,UklGRlgBAABXRUJQVlA4IEwBAAAwCQCdASowACAAPvlqqVAqpiQiurZoAVAfCWMAxguoKwczPqBHL5KOaq7aE6LC4fZjbQSnKb7WR3WZpPcRSqLpPxgWPWprSofk5NPmdUhYLwEAAP7ff6kAHy+Ky7UsxpLZG807hJEQbKNsESUm3P5Yjdv13RaJLXDZZDYNNNk7z9CbcLZ/UNlV6x7TOdLaVFyKGrPiC44o9pc83Z/7I/Z3eA4AuDid+Ksil6JjkeaJTycmwpiWud3BIeaYjbkDNidVhNkL94PriIRY47O6O67Cfm/6ObMVAADZU73iMF2TbrZdHZgiAZMyTo/x/rf56oPi/CQqr7y5pyf+KIiAp8drsU0HT9m1CbQlUX8iY+qOH3pPlakuJT+X9rM2q52W0N0LfggTydxkD0Jw8jLJ3aCtV+dpgc9iZgjziysutmEl+tyFpKOwpwZaXwAAAA==',
-    night: 'garden/gh-left-night.webp', nlqip: 'data:image/webp;base64,UklGRowBAABXRUJQVlA4IIABAACwBwCdASoqABwAPxF2sFGsJySiqqwBgCIJQBTo9ODYa2Z10MphBqX9nqzbRpfhIZ+NdD9x0N1wLdnDzOAiD1+H0Kesj12AAPkQdNVO2oXPIdQg6HoAPdwcOwIxs1bKezXA+yioMDvzPcoLG2uU0le/kYy/KQ8jFJ4SD3jt5F9zxe+mj+0r1uCVCi+9j4FUzUfSTOU3qp76cUqpoAD6CJZ4ld6Yvqe1D/s62OEoSZtd4gjNLwlQIyDwQNFgzQOcxlx9tnA9Mnv5QD7gQW+im45JvmD8LO493JufYsUP1c7UeWtNXe8xU4VL7tncThFGEBkL0QBYtHgvTeCICWltCWFFswLZLDNGBlhIVZDbs9KEP1PmEtTaVmVx0s+EyUEPtpggtVMI9fWHg4b6G6eVyoghMdiaDTyaLX2FR5HJbxGoApSK/aGBbGoqwdxK8wI2Rl2gXzPZeKPwstU6agWPKfh4YDJu1U89oNevSdxC6oKJrw+8kjGupqSbKvKhW6+tIAA=', pots: [
+    night: 'garden/gh-left-night.webp', nlqip: 'data:image/webp;base64,UklGRpIBAABXRUJQVlA4IIYBAACQBwCdASoqABwAPxF2r1GsJyQiqqwBgCIJQBSUK0cU+/h8nTtNIhj3L4oz8XYPvuRCR5XfTwTnaNrLZ5aO9QRksWVRuyAA+RBzrvuNQd+J6q4YscAZJZiO0bDvwO1JeN5gzSeN2Ld5ScqXVz4CpC4BtVRjCErA47HP63dJS7A38WmqVngIgqPKIEQOmGqVueANrG+g1Nwbc9CJSTOCbMRKQUNGJJi/hI/8fLVDOcneCF65+hVHqoEdRrXZlI98mE/3/B5zDtOd0tCC+zrYKfKZyWJm4jThmpXSGJqKsjnXzjdffcQLuczepBbuiM+Q2xsGQv0gKeNoFcleVzfPIlOZi3GHe0wIgU7KYGVOPNxPeiAEHEFzHeVUdmxPGln0qu1JpvhjyyBoxW0So5HWtNggGS1YI9PNviiKxIK9GMLn8+E8qemr6ddZpeX/pRcqZ5o3kwiYM9o/Z474Toi1HqIs57s8+P34p9NEHFNc4CcSz8oAl7ldex0F2A3bZRZJHnW05d9gAAA=', pots: [
     { id: 'b-basket', name: '藤籃', x: 128, y: 735, rx: 64, ry: 8, h: 200, w: 200, b: 125, n: 3 },
     { id: 'b-terra', name: '陶盆', x: 256, y: 762.5, rx: 51, ry: 8, h: 165, w: 150, b: 102, n: 3 },
     { id: 'b-vase', name: '小圓桌上的花器', x: 441.5, y: 571, rx: 26, ry: 4, h: 140, w: 130, b: 70 },
@@ -29,7 +29,7 @@ export const WALLS: Wall[] = [
     { id: 'b-big', name: '浮雕大盆', x: 1392, y: 756.5, rx: 61, ry: 9, h: 200, w: 180, b: 108, n: 3 },
   ] },
   { id: 'front', label: '正面', img: 'garden/gh-front.webp', lqip: 'data:image/webp;base64,UklGRlQBAABXRUJQVlA4IEgBAAAQCACdASowACAAPvlqqVAqpiQitVv8AVAfCUAXYPVTYNx2y4OCdzP+Ag0x5lhbxvjS59+neYOiYHPESOVshy+5SEzky35FubgAAP321761k9AmW+BYbEG8g+MHC1fbXGbbdPYO2yncMjIctWvAuJTqd0SvsYlVcqGcMtcVReuyyHkp81wBFyEn3WiXGL3uB6cmMZGc6T1qj+8bd38A+PzYkG5z+ECsySKJDn/r4ZV4OMiwqkKaqqM4TFfDUlMQfhWzXC8tyhyfpciRnTZA8Zik0gYGMk1m1Os9VJk5OfHGoDjAOk5cjQAhG5rnNDJT4JUoTJzhlm1OYMcrl63G7PmgI+PYnMsTWeSN3iLddzyzk8Oh+1G4WXquzwDtVn+0MVXYqTmSzm7Tlgd1aBVFprjrbf6B02Spgo0S7hfRu76up7Mj/XoH4AAA',
-    night: 'garden/gh-front-night.webp', nlqip: 'data:image/webp;base64,UklGRmwBAABXRUJQVlA4IGABAACwBwCdASoqABwAPxF4tlIsJyUiqqoBgCIJZAC/86gigSQZ11R3b93mZ7G410JA2/Bo8VxV885u71VePxh5+NmzLQrl7HAAAPPcaiw6KDBTz9jnIep54+beffOM4AjQx587C0YmnPv1tmWfUqq2s2erD+AEKvyfOMEMJUCZOEbshxYxz5kTI01wpyGf/yxYq6iPlOTfwNy1NLRRvHm4ATUluoHwldWkHibkmoEiecSkJBAQWJVrWaXwqjMBMUAYriwGhEV6Tg/CnYIEVnsnd3tKEo0OKlQSbuMXraPcK1eVZWthU7OK+MvhjKhJwDDWimS1TGZF8HWRz9vz0yEnrgNSCkMRqL2y++Okez+kn1ZxlocB8nnEG4aLwUlma7fqeTOZCZxEeUBkXZVvd6O00n/WIHpeVl83Rf9uJjNqQ7+jzs7o2G6wE3e1BFMr78nzH514YcoHiyrTMRAezfLLUwAA', pots: [
+    night: 'garden/gh-front-night.webp', nlqip: 'data:image/webp;base64,UklGRmIBAABXRUJQVlA4IFYBAABQCACdASoqABwAPxF4r1GsJyQiqqwBgCIJZgC4Y77pNNcKqZ464B10h3740bpsrhWgnYDfAOGYjw9cC7Ii1dwwBNqbH8a72UUNpIAA+HVN0SRZQL7LcPpo+IEnD0igDf3qLsh5NjrUFY/JP+jfrXpJTcZWywNiIcoOLCJx3hPK8mczGrY6tfDePeYcPdMLMhMStpMffrrWszUaIW2yukmte1QGy5JMXLwp3qvV5cmJ6DZxPI6PGLiJNkuiDFlqGQH5Cfj/wDXKRX9/Mhucur2ZK601peDRf6n9X8U6cxBMTO46nnmN3ExZjUL37/3xMOF6lBcjvBpYBq+R6dB21j60PiAxIK0oq2pfotLodgdlcV5NK3d9X2MvW+da5DCwDiFZf1404Ccyb6SwM4bLgyz97vuLQQOUsy77BFMw0azpW3ePYazv2dyJZqvURwPY6VSAFMwkSgA=', pots: [
     { id: 'f-hang', name: '掛籃', x: 261, y: 391, rx: 50, ry: 4.5, h: 135, w: 150, b: 55, n: 3 },
     { id: 'f-a1', name: '層架上層第 1 盆', x: 648, y: 367, rx: 27, ry: 0, h: 52, w: 62, b: 38 },
     { id: 'f-a2', name: '層架上層第 2 盆', x: 752, y: 377, rx: 20, ry: 0, h: 52, w: 50, b: 28 },
@@ -54,7 +54,7 @@ export const WALLS: Wall[] = [
     { id: 'f-big', name: '右邊的大盆', x: 1473, y: 738, rx: 36, ry: 5, h: 170, w: 140, b: 40, n: 3 },
   ] },
   { id: 'right', label: '右邊', img: 'garden/gh-right.webp', lqip: 'data:image/webp;base64,UklGRmABAABXRUJQVlA4IFQBAABwCACdASowACAAPxF2tVGsJyUiqrgMAYAiCWMAs4bwNVO0CtRlgcaHgO2kRjD6CVArz4qj3B1EiIVmxhBjgx4BuqXhbG+b6Mnf/tdAAP7EbtB7TOqbXDLWi0sGk9Vm4aCVMrmcmlE5cL+v9x32o3o5nh8xGokCcdhBX0J+i97oTpbcWW+/uXM615z9HtCk7AJ2Hv7iAj1RnmriFQkIiGbHqE8tAJzz9Dtg8PCxK0xJkGvkRQVlPT/5Hot9XFhs9JGdJdfa1P5EZevgMXxc6QaEc2iCQ58Nellcj7t+mHL0vq1HmCiRFuOIPooIIFibNUCZG4G6qvQs/ZcBfs7VvgpPNqIZTnEF3pLb+726wdxlMuTH20aYu8bzrQG4NMzm02+ZyRCl11SbD06TnA5QVCY0gCklBwApbKq67fLPBSadQ2kQQi6OfMPyz1thbQDDFN9p6QAA',
-    night: 'garden/gh-right-night.webp', nlqip: 'data:image/webp;base64,UklGRpQBAABXRUJQVlA4IIgBAAAwCACdASoqABwAPxF6s1OsJyQiqqgBgCIJQBZ2ctgbodtv9mqBjNiniS01TS4Y9cdjcZCj2XjRY5KeYppqPC53Fw64j8ZQn22O8ADiNBkDl7jZwT04ZNKFYxEJCX1fpSMwSzbX0Aoj7qz01NhG0tvh3G5mrQ6iBr0QCJTp5JpCpDmdfQcQWo+nqeJ2P4GsTRQQH2ThghuNukD7irWso0gcNoUG6Hdk53KEQTU8AAI+43CtobHSuu9fwLQjOBpcnl3UVx/4xdbbb4dvitZUDhdHC96hqsgfVsPT+1jyyCN5YuGEijee9miMTeUx82tLV7BO/gkDs8ecF4OzuxgMIun8RCAeUcI92Kn1JF18Y6vNtHkJHsNrgda1n4GGLrJ2ZiKiuFBvpHwsVuL+2nFBNc9u1eL50dv9kz9ERTZQO0V26YpOCPLZDHCNXBydTBI01Ys+iJKfjSyCt95ntXcowi5fx3cCiAK8qZyBlwe4I0EJkdjOxKgUkfLjEcGIJ/+ON1iT3OqYVp4gAA==', pots: [
+    night: 'garden/gh-right-night.webp', nlqip: 'data:image/webp;base64,UklGRpoBAABXRUJQVlA4II4BAADwBwCdASoqABwAPxF4s1OsJqQiqqgBgCIJQBYj6KmdttVTWvQyB2sBb7SKkM3WQScVwBJf6/EyjfoGHyBa4p5hKryvH6EKgkAA4dbnxOFx9JS1L+CZL8w0WX5zxuoMu/XjoB+ohzeqwyR4qEtr0ZB1azYbj+XLmfIfsZIcYKjmDhHI6llqCUn0171ePmPYyZ0omp0BZ1CAewLohIfP3wXTbbMuIgbxGPeCvZTsxIHDUSuqIYjiH2Q+DQcrtJbW1uCpBax6QgJPiar4BVZKczH+8suiZpxhnMzZNabDYy4BQODnBFSPvQ6nqJ6Ey4qvdsdyyTRbwdVffeO5vEYMmi47n6FeThkLHSQ0UiaZ6Pe/uyDd37k2Y4buHezgc6KqXO1B3BuBj8sMdeQzVX12JFPYSO79nL2Aj08ebqDpwacZ8yhwev8ins7Eec1rH+QMH4pZiIY5DKB3yBLABRO3ChPJWDvkLXybuMf3DH3C86Q6rRKcNyB4TLhqDLkODQBISxbvScR/+VRGmDkNbm8YAA==', pots: [
     { id: 'p-f1', name: '落地大盆', x: 121.5, y: 757.5, rx: 57, ry: 6.5, h: 200, w: 190, b: 105, n: 3 },
     { id: 'p-f2', name: '落地小盆', x: 216.5, y: 802, rx: 43, ry: 6, h: 150, w: 130, b: 78, n: 3 },
     { id: 'p-urn', name: '高腳盆', x: 342, y: 463, rx: 49, ry: 4, h: 170, w: 160, b: 82, n: 3 },
@@ -78,8 +78,11 @@ export const POTS = WALLS.flatMap((w) => w.pots)
 export const potOf = (id: string) => POTS.find((p) => p.id === id)
 export const wallOf = (id: string) => WALLS.find((w) => w.pots.some((p) => p.id === id))
 
-/** 進花房前先載好的圖：會先看到的那面牆（依時間是白天或夜晚的圖）、接縫的柱子、土 */
+/** 那面牆上會動的零件（紫藤、燈、掛籃、澆水壺）排成的一張圖，白天晚上共用 */
+export const fxOf = (id: WallId) => `garden/gh-${id}-fx.webp`
+
+/** 進花房前先載好的圖：會先看到的那面牆（依時間是白天或夜晚的圖）和它的零件、接縫的柱子、土、蝴蝶、熱氣 */
 export const greenhouseAssets = (stars: number, wall = WALLS[1]) => [
-  ...(stars < 1 ? [wall.img] : []), ...(stars > 0 ? [wall.night] : []),
+  ...(stars < 1 ? [wall.img] : []), ...(stars > 0 ? [wall.night] : []), fxOf(wall.id), 'garden/gh-flyers.webp', 'garden/gh-steam.webp',
   'garden/gh-post-l.webp', 'garden/gh-post-r.webp', 'garden/gh-soil.webp',
 ]

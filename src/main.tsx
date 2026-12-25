@@ -3,7 +3,15 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import './style.css'
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+// React 會替每一種事件掛監聽，連我們沒用到的「動畫又播完一輪」也有。只要有人在聽，花每搖一輪瀏覽器就得叫醒程式一次，
+// 花園和花房會因此一直重算、耗電，所以這一種不掛（對話框是掛在 body 上）
+const root = document.getElementById('root')!
+for (const el of [root, document.body]) {
+  const add = el.addEventListener
+  el.addEventListener = function (this: HTMLElement, type: string, ...rest: [EventListener, AddEventListenerOptions?]) { if (type !== 'animationiteration') add.call(this, type, ...rest) } as typeof add
+}
+
+ReactDOM.createRoot(root).render(
   <React.StrictMode>
     <App />
   </React.StrictMode>

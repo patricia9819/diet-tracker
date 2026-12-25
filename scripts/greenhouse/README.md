@@ -10,16 +10,27 @@
 ## 重做素材
 ```
 python3 assets.py <正面.png> <左邊.png> <右邊.png> ../../public/garden   # 三面牆、接縫的白柱、盆土
-python3 night.py ../../public/garden                                      # 三面牆的夜景（讀上一步的 gh-*.webp）
 python3 seeds.py ../../public/flowers                                     # 種子看得到的大小（換了花的圖集才要重跑）
 ```
-需要 numpy、scipy、Pillow；`night.py` 另外需要 opencv。兩個程式都會印出載入前先顯示的極小預覽，貼到 `src/greenhouse.ts` 的 `lqip`、`nlqip`。
+需要 numpy、scipy、Pillow；夜景另外需要 opencv、pymatting。`assets.py` 會印出載入前先顯示的極小預覽，貼到 `src/greenhouse.ts` 的 `lqip`。
+
+⚠️ 現在的 `gh-<牆>.webp` 是「沒有會動的零件」的牆（燈、紫藤、掛籃、澆水壺都拿掉、後面補好了），零件在 `gh-<牆>-fx.webp`，看下面「會動的零件」。重跑 `assets.py` 會把它們蓋掉。
 
 - `assets.py`：壓縮三張插畫、從花園的花圃借土、畫接縫的木柱並讓原圖的花叢蓋在柱子前面
 - `cluster.py`：從插畫剪下雛菊、葉子、藤蔓，拼成柱腳的花叢
-- `night.py`：只把玻璃外面變成夜色，加上星星和路燈的光暈；室內維持暖色
+- `night.py`：窗格、屋頂、家具的輪廓（量好的座標）和夜色的顏色；夜景現在由 `fx/night2.py` 產生，它會用到這裡的座標
 
-換了插畫就要重新量座標：盆子在 `src/greenhouse.ts`，窗戶和家具的輪廓在 `night.py`。
+換了插畫就要重新量座標：盆子在 `src/greenhouse.ts`，窗戶和家具的輪廓在 `night.py`、`fx/night2.py`。
+
+## 會動的零件（`fx/`）
+點了會晃的東西從插畫剪下來、後面補好，牆就不會重影。每面牆三個檔：白天的牆、夜晚的牆、零件的圖集（白天夜晚共用）。
+- `glass-<牆>.png`：每面牆哪裡是玻璃（白＝窗外）。要改夜晚的顏色只需要這張：白天的牆在白色的地方變暗就是夜景
+- `night2.py <牆…>`：產生夜景。`arches.py` 對準左右兩面牆的尖拱窗、`openwork.py` 處理鏤空的長椅和蕾絲桌巾、`barfix.py` 補零件後面的窗條
+- `full.py` → `walls.py <public/garden> <src/greenhouse.ts>`：存成網頁用的牆和極小預覽
+- `pack.py <public/garden> <src/greenhouse-fx.ts>`：把零件排成圖集，順便產生位置、轉軸和點得到的範圍
+- `flyers.py <圖集.png> <public/garden>`：蝴蝶（兩片翅膀分開，拍的時候各自轉）和杯子的熱氣
+
+`night2.py`、`pack.py` 要讀剪零件時的中間檔（`out/`、`cut/`、`m/`，用 SAM 框的，檔案很大沒有放進來）；要重剪零件得從原本的插畫開始。
 
 ## 盆子的座標（`src/greenhouse.ts`）
 `x, y` 是盆口中心，`rx, ry` 是盆口的半寬和半高（從正側面看不到盆口時 `ry` 是 0），`h, w` 是花最多長多高多寬，`b` 是盆口到盆底。
